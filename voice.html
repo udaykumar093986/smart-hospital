@@ -3,104 +3,84 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CareWell Hospital – Voice Help Desk</title>
+<title>CareWell Hospital – AI Voice Help Desk</title>
 <!--
   GRADE 9 - AI VOICE HELP DESK (Smart Hospital theme)
   ----------------------------------------------------
-  Visitors ASK a question by voice. The page:
-    1. listens     -> Speech Recognition turns speech into text
-    2. understands -> finds the best matching answer using keywords
-    3. replies     -> Speech Synthesis speaks the answer aloud
+  A patient or visitor SPEAKS. The assistant:
+    1. LISTENS     - speech recognition turns speech into text
+    2. UNDERSTANDS - finds symptoms, danger signs, diseases or questions
+    3. ASKS        - one safety question (yes / no) to check for danger signs
+    4. GUIDES      - Emergency now / see a doctor today / book an appointment,
+                     the right department, floor, room and doctor
+    5. REPLIES     - speaks the answer and shows a guidance card
+    6. BOOKS       - an appointment by voice and gives a token number
 
+  It NEVER diagnoses and NEVER suggests medicines. It guides people to a doctor.
   Use Google Chrome (or Edge). Voice input needs internet.
-  Students: add your own questions in the "knowledge" list below!
+  Students: the hospital data is in PART A of the script - change it and add to it!
 -->
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", Arial, sans-serif;
-    background: #eef4f8;
-    color: #1e293b;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #eef4f8; color: #1e293b; min-height: 100vh; }
   header {
-    background: linear-gradient(135deg, #0f3d5c, #14806f);
-    color: white;
-    padding: 18px 5%;
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    background: linear-gradient(135deg, #0f3d5c, #14806f); color: white;
+    padding: 16px 4%; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   }
-  .logo {
-    background: white; color: #14806f;
-    width: 46px; height: 46px; border-radius: 12px;
-    display: grid; place-items: center;
-    font-size: 28px; font-weight: bold;
-  }
-  header h1 { font-size: 22px; }
-  header p { font-size: 12px; opacity: .8; letter-spacing: 1.5px; }
+  .logo { background: white; color: #14806f; width: 46px; height: 46px; border-radius: 12px;
+          display: grid; place-items: center; font-size: 28px; font-weight: bold; }
+  header h1 { font-size: 21px; }
+  header p { font-size: 12px; opacity: .85; letter-spacing: 1.5px; }
+  .emergency-bar { background: #b91c1c; color: white; text-align: center; padding: 9px; font-weight: bold; font-size: 14px; }
 
-  main {
-    flex: 1;
-    width: 94%; max-width: 760px;
-    margin: 20px auto;
-    display: flex; flex-direction: column; gap: 16px;
-  }
+  .layout { width: 95%; max-width: 1150px; margin: 18px auto; display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
 
-  .chat {
-    background: white;
-    border-radius: 16px;
-    padding: 18px;
-    height: 46vh; min-height: 280px;
-    overflow-y: auto;
-    box-shadow: 0 4px 14px #0000000d;
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  .msg { max-width: 82%; padding: 11px 15px; border-radius: 14px; line-height: 1.45; font-size: 15px; }
+  .panel { background: white; border-radius: 16px; box-shadow: 0 4px 14px #0000000d; padding: 16px; }
+  .chat { height: 52vh; min-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.45; font-size: 15px; }
   .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
-  .bot  { align-self: flex-start; background: #f1f5f9; border-bottom-left-radius: 4px; }
-  .bot b { color: #0f766e; }
+  .bot { align-self: flex-start; background: #f1f5f9; border-bottom-left-radius: 4px; }
+  .bot.question { background: #fef3c7; }
+  .bot.danger { background: #fee2e2; color: #7f1d1d; font-weight: 600; }
 
-  .mic-area { text-align: center; }
-  #micBtn {
-    width: 92px; height: 92px; border-radius: 50%;
-    border: none; cursor: pointer;
-    background: #14806f; color: white; font-size: 40px;
-    box-shadow: 0 6px 18px #14806f55;
-    transition: transform .15s;
-  }
-  #micBtn:hover { transform: scale(1.05); }
+  .controls { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+  #micBtn { width: 70px; height: 70px; flex: none; border-radius: 50%; border: none; cursor: pointer;
+            background: #14806f; color: white; font-size: 32px; box-shadow: 0 6px 18px #14806f55; }
   #micBtn.listening { background: #dc2626; animation: pulse 1s infinite; }
-  @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0 #dc262688; }
-    100% { box-shadow: 0 0 0 22px #dc262600; }
-  }
-  #statusText { margin-top: 10px; color: #64748b; font-size: 14px; min-height: 20px; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 #dc262688; } 100% { box-shadow: 0 0 0 20px #dc262600; } }
+  #typeBox { flex: 1; padding: 12px 14px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 10px; min-width: 0; }
+  #sendBtn { padding: 12px 16px; border: none; border-radius: 10px; background: #0f3d5c; color: white; font-size: 15px; cursor: pointer; }
+  .yesno { display: none; gap: 8px; margin-top: 10px; }
+  .yesno.show { display: flex; }
+  .yesno button { flex: 1; padding: 12px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; }
+  .yesBtn { background: #16a34a; color: white; } .noBtn { background: #e2e8f0; color: #1e293b; }
+  #statusText { margin-top: 8px; color: #64748b; font-size: 13px; min-height: 18px; }
 
-  .type-row { display: flex; gap: 8px; }
-  #typeBox {
-    flex: 1; padding: 12px 14px; font-size: 15px;
-    border: 1px solid #cbd5e1; border-radius: 10px;
-  }
-  .type-row button {
-    padding: 0 18px; border: none; border-radius: 10px;
-    background: #0f3d5c; color: white; font-size: 15px; cursor: pointer;
-  }
-
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .chip {
-    background: white; border: 1px solid #cbd5e1; border-radius: 20px;
-    padding: 8px 14px; font-size: 13px; cursor: pointer; color: #334155;
-  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .chip { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 20px; padding: 7px 12px; font-size: 13px; cursor: pointer; color: #334155; }
   .chip:hover { border-color: #14806f; color: #14806f; }
 
-  .emergency {
-    background: #fee2e2; color: #991b1b;
-    border-radius: 12px; padding: 12px; text-align: center; font-weight: bold;
-  }
-  footer { text-align: center; color: #94a3b8; font-size: 12px; padding: 14px; }
+  /* Guidance card */
+  .card-title { font-size: 13px; letter-spacing: 1.5px; color: #64748b; margin-bottom: 10px; }
+  #guide .empty { color: #64748b; line-height: 1.6; }
+  .level { border-radius: 12px; padding: 14px; color: white; font-weight: bold; font-size: 18px; text-align: center; }
+  .level.u3 { background: #b91c1c; animation: flash 1s infinite; }
+  .level.u2 { background: #c2410c; }
+  .level.u1 { background: #15803d; }
+  .level.u0 { background: #0f3d5c; }
+  @keyframes flash { 50% { background: #ef4444; } }
+  .place { margin-top: 12px; background: #f1f5f9; border-radius: 12px; padding: 12px; line-height: 1.5; }
+  .place b { color: #0f766e; }
+  .token { font-size: 42px; font-weight: bold; color: #0f3d5c; text-align: center; margin-top: 10px; letter-spacing: 2px; }
+  #guide ul { margin: 12px 0 0 20px; line-height: 1.55; }
+  #guide li { margin-bottom: 5px; }
+  .tag { display: inline-block; background: #e0f2f1; color: #0f766e; border-radius: 12px; padding: 3px 10px; font-size: 12px; margin: 8px 4px 0 0; }
+  .bookBtn { margin-top: 14px; width: 100%; padding: 12px; border: none; border-radius: 10px; background: #14806f; color: white; font-size: 15px; font-weight: bold; cursor: pointer; }
+
+  .try { margin-top: 18px; font-size: 13px; color: #475569; line-height: 1.7; }
+  .try b { color: #0f3d5c; }
+  footer { text-align: center; color: #64748b; font-size: 12px; padding: 10px 4% 22px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -109,318 +89,887 @@
   <div class="logo">✚</div>
   <div>
     <h1>CareWell Smart Hospital</h1>
-    <p>VOICE HELP DESK • ASK ME ANYTHING</p>
+    <p>AI VOICE HELP DESK • TELL ME HOW YOU FEEL</p>
   </div>
 </header>
+<div class="emergency-bar">🚨 Emergency? Call 108 or go to the Emergency department, Ground Floor (open 24 × 7)</div>
 
-<main>
-  <div class="emergency">🚨 Emergency? Call <span style="font-size:18px">108</span> or go to the Emergency department, Ground Floor (open 24 × 7)</div>
+<div class="layout">
+  <!-- Left: conversation -->
+  <div class="panel">
+    <div class="chat" id="chat"></div>
 
-  <div class="chat" id="chat"></div>
+    <div class="yesno" id="yesno">
+      <button class="yesBtn" id="yesBtn">Yes</button>
+      <button class="noBtn" id="noBtn">No</button>
+    </div>
 
-  <div class="mic-area">
-    <button id="micBtn" title="Press and speak">🎤</button>
-    <div id="statusText">Press the microphone and ask your question</div>
+    <div class="controls">
+      <button id="micBtn" title="Press and speak">🎤</button>
+      <input id="typeBox" placeholder="Speak, or type here…" autocomplete="off">
+      <button id="sendBtn">Ask</button>
+    </div>
+    <div id="statusText">Press the microphone and tell me how you feel.</div>
+
+    <div class="chips" id="chips"></div>
   </div>
 
-  <div class="type-row">
-    <input id="typeBox" placeholder="Or type your question here..." autocomplete="off">
-    <button id="sendBtn">Ask</button>
+  <!-- Right: guidance card -->
+  <div class="panel">
+    <div class="card-title">YOUR GUIDANCE</div>
+    <div id="guide">
+      <p class="empty">Tell me your symptoms, for example <b>"I have fever and headache"</b> or <b>"My child has stomach pain"</b>.
+      I will check for danger signs, tell you how urgent it is, and which department and doctor to see.</p>
+      <div class="try">
+        <b>You can also ask:</b><br>
+        • What is dengue? • What is diabetes?<br>
+        • First aid for a burn • My nose is bleeding<br>
+        • Book an appointment • Which doctors are available today?<br>
+        • Free beds in ICU • Where is the pharmacy?<br>
+        • Say <b>repeat</b> to hear the answer again, <b>cancel</b> to start over.
+      </div>
+    </div>
   </div>
+</div>
 
-  <div class="chips" id="chips"></div>
-</main>
-
-<footer>CareWell Smart Hospital • Grade 9 AI Voice Assistant Project</footer>
+<footer>
+  This assistant gives general guidance only. It does not diagnose illness or suggest medicines – a doctor will examine you.<br>
+  In an emergency, call <b>108</b>. CareWell Smart Hospital is a school project; the doctors and numbers are made up.
+</footer>
 
 <script>
-// =====================================================
-// 1. HOSPITAL DATA  (same lists as the Grade 7 website)
-//    Change these and the assistant's answers change too!
-// =====================================================
+// =====================================================================
+//  PART A - HOSPITAL DATA   (students can change and add to these lists)
+// =====================================================================
 const hospital = {
   name: "CareWell Smart Hospital",
   address: "12 Health Street, Hyderabad",
   phone: "040 1234 5600",
   ambulance: "108",
-  open: "24 hours a day, 7 days a week"
+  mentalHealthLine: "Tele-MANAS 14416"
 };
 
+// Departments: where they are, when they are open, and words that name them
 const departments = [
-  { name: "Heart",     about: "heart checks and ECG",        floor: "First Floor",  room: "101",
-    timing: "9 AM to 5 PM",
-    keywords: ["heart", "cardiology", "cardiologist", "chest pain", "ecg", "bp", "blood pressure"] },
-  { name: "Children",  about: "doctors for kids",            floor: "First Floor",  room: "105",
-    timing: "9 AM to 5 PM",
-    keywords: ["child", "children", "kid", "kids", "baby", "paediatric", "pediatric", "pediatrician", "paediatrician"] },
-  { name: "Eye",       about: "eye tests and glasses",       floor: "Second Floor", room: "204",
-    timing: "9 AM to 1 PM",
-    keywords: ["eye", "eyes", "vision", "glasses", "spectacles", "ophthalmology", "eye doctor"] },
-  { name: "Bones",     about: "fractures and joint pain",    floor: "Second Floor", room: "201",
-    timing: "10 AM to 4 PM",
-    keywords: ["bone", "bones", "fracture", "joint", "joints", "knee", "back pain", "orthopaedic", "orthopedic", "ortho"] },
-  { name: "Dental",    about: "teeth and gums",              floor: "Second Floor", room: "210",
-    timing: "10 AM to 6 PM",
-    keywords: ["dental", "dentist", "teeth", "tooth", "toothache", "gums"] },
-  { name: "Emergency", about: "accidents and urgent care",   floor: "Ground Floor", room: "near the main entrance",
-    timing: "open 24 hours",
-    keywords: ["emergency", "accident", "urgent", "casualty", "injury", "injured", "bleeding"] }
+  { name: "Emergency",        floor: "Ground Floor", room: "near the main entrance", timing: "open 24 hours",
+    about: "accidents and any serious illness",
+    keywords: ["emergency", "casualty", "emergency ward", "emergency department"] },
+  { name: "General Medicine", floor: "Ground Floor", room: "Room 20", timing: "9 AM to 5 PM",
+    about: "fever, cough, infections, diabetes, blood pressure and most adult illnesses",
+    keywords: ["general medicine", "general physician", "physician", "general doctor", "medicine department"] },
+  { name: "Heart",            floor: "First Floor",  room: "Room 101", timing: "9 AM to 5 PM",
+    about: "heart problems, ECG and heart check-ups",
+    keywords: ["heart department", "cardiology", "cardiologist", "heart doctor", "heart specialist"] },
+  { name: "Children",         floor: "First Floor",  room: "Room 105", timing: "9 AM to 5 PM",
+    about: "babies and children up to 14 years, and vaccinations",
+    keywords: ["children department", "child doctor", "children doctor", "paediatric", "pediatric", "pediatrician", "paediatrician", "kids doctor"] },
+  { name: "Neurology",        floor: "First Floor",  room: "Room 108", timing: "10 AM to 4 PM",
+    about: "brain and nerve problems such as fits, migraine and stroke follow-up",
+    keywords: ["neurology", "neurologist", "brain doctor", "nerve doctor"] },
+  { name: "Counselling",      floor: "First Floor",  room: "Room 112", timing: "10 AM to 5 PM",
+    about: "stress, worry, sadness and sleep problems",
+    keywords: ["counselling", "counseling", "counsellor", "counselor", "psychologist", "psychiatrist", "mental health"] },
+  { name: "Bones",            floor: "Second Floor", room: "Room 201", timing: "10 AM to 4 PM",
+    about: "fractures, joint pain and back pain",
+    keywords: ["bones department", "orthopaedic", "orthopedic", "ortho", "bone doctor"] },
+  { name: "Eye",              floor: "Second Floor", room: "Room 204", timing: "9 AM to 1 PM",
+    about: "eye tests, glasses and eye problems",
+    keywords: ["eye department", "eye doctor", "ophthalmology", "ophthalmologist", "eye specialist"] },
+  { name: "ENT",              floor: "Second Floor", room: "Room 206", timing: "10 AM to 4 PM",
+    about: "ear, nose and throat problems",
+    keywords: ["ent", "ear nose throat", "ent doctor", "ent department"] },
+  { name: "Skin",             floor: "Second Floor", room: "Room 207", timing: "2 PM to 5 PM",
+    about: "skin rashes, itching, allergy and hair problems",
+    keywords: ["skin department", "skin doctor", "dermatology", "dermatologist", "skin specialist"] },
+  { name: "Dental",           floor: "Second Floor", room: "Room 210", timing: "10 AM to 6 PM",
+    about: "teeth and gums",
+    keywords: ["dental", "dentist", "dental department", "teeth doctor", "tooth doctor"] },
+  { name: "Women's Health",   floor: "Third Floor",  room: "Room 301", timing: "9 AM to 3 PM",
+    about: "pregnancy, periods and women's health (gynaecology)",
+    keywords: ["women's health", "womens health", "gynaecology", "gynecology", "gynaecologist", "gynecologist", "lady doctor", "obstetrics"] }
 ];
 
 const doctors = [
-  { name: "Dr. Meera Rao",    dept: "Heart",     available: true,  timing: "10 AM to 2 PM" },
-  { name: "Dr. Arjun Singh",  dept: "Heart",     available: false, timing: "2 PM to 5 PM" },
-  { name: "Dr. Priya Nair",   dept: "Children",  available: true,  timing: "9 AM to 1 PM" },
-  { name: "Dr. Kabir Shah",   dept: "Eye",       available: true,  timing: "9 AM to 1 PM" },
-  { name: "Dr. Fatima Ali",   dept: "Bones",     available: false, timing: "10 AM to 1 PM" },
-  { name: "Dr. Rohan Das",    dept: "Bones",     available: true,  timing: "1 PM to 4 PM" },
-  { name: "Dr. Sneha Iyer",   dept: "Dental",    available: true,  timing: "10 AM to 6 PM" },
-  { name: "Dr. Vikram Joshi", dept: "Emergency", available: true,  timing: "day shift, 8 AM to 8 PM" }
+  { name: "Dr. Vikram Joshi",   dept: "Emergency",        available: true,  timing: "8 AM to 8 PM" },
+  { name: "Dr. Anil Kumar",     dept: "General Medicine", available: true,  timing: "9 AM to 1 PM" },
+  { name: "Dr. Lakshmi Reddy",  dept: "General Medicine", available: true,  timing: "1 PM to 5 PM" },
+  { name: "Dr. Meera Rao",      dept: "Heart",            available: true,  timing: "10 AM to 2 PM" },
+  { name: "Dr. Arjun Singh",    dept: "Heart",            available: false, timing: "2 PM to 5 PM" },
+  { name: "Dr. Priya Nair",     dept: "Children",         available: true,  timing: "9 AM to 1 PM" },
+  { name: "Dr. Rajesh Gupta",   dept: "Neurology",        available: true,  timing: "10 AM to 4 PM" },
+  { name: "Dr. Anjali Desai",   dept: "Counselling",      available: true,  timing: "10 AM to 5 PM" },
+  { name: "Dr. Fatima Ali",     dept: "Bones",            available: false, timing: "10 AM to 1 PM" },
+  { name: "Dr. Rohan Das",      dept: "Bones",            available: true,  timing: "1 PM to 4 PM" },
+  { name: "Dr. Kabir Shah",     dept: "Eye",              available: true,  timing: "9 AM to 1 PM" },
+  { name: "Dr. Sameer Khan",    dept: "ENT",              available: true,  timing: "10 AM to 4 PM" },
+  { name: "Dr. Nisha Verma",    dept: "Skin",             available: false, timing: "2 PM to 5 PM" },
+  { name: "Dr. Sneha Iyer",     dept: "Dental",           available: true,  timing: "10 AM to 6 PM" },
+  { name: "Dr. Kavya Menon",    dept: "Women's Health",   available: true,  timing: "9 AM to 3 PM" }
 ];
 
 const wards = [
-  { name: "General ward",  total: 40, free: 12, floor: "Fourth Floor",
-    keywords: ["general ward", "general bed", "general beds", "admit", "admission"] },
-  { name: "Children ward", total: 20, free: 3,  floor: "First Floor",
-    keywords: ["children ward", "children's ward", "kids ward", "child ward", "children bed", "children beds"] },
-  { name: "ICU",           total: 10, free: 1,  floor: "Third Floor",
+  { name: "General ward",   total: 40, free: 12, floor: "Fourth Floor",
+    keywords: ["general ward", "general bed", "admit", "admission"] },
+  { name: "Children ward",  total: 20, free: 3,  floor: "First Floor",
+    keywords: ["children ward", "children's ward", "kids ward", "child ward", "children bed"] },
+  { name: "ICU",            total: 10, free: 1,  floor: "Third Floor",
     note: "ICU visiting is only from 5 PM to 6 PM, one person at a time.",
-    keywords: ["icu", "intensive care", "critical care", "icu bed", "icu beds", "ventilator"] },
+    keywords: ["icu", "intensive care", "critical care", "icu bed", "ventilator"] },
   { name: "Maternity ward", total: 15, free: 6,  floor: "Third Floor",
-    keywords: ["maternity", "pregnant", "pregnancy", "delivery", "labour", "labor", "new mother", "mother"] }
-];
-
-const tips = [
-  "Wash your hands for 20 seconds with soap.",
-  "Drink 6 to 8 glasses of water every day.",
-  "Sleep 9 to 11 hours a night if you are 6 to 13 years old.",
-  "Play or exercise for at least 60 minutes a day.",
-  "Eat fruit and vegetables of many colours.",
-  "Brush your teeth twice a day for 2 minutes.",
-  "Cover your mouth with your elbow when you cough."
+    keywords: ["maternity", "maternity ward", "labour ward", "delivery ward"] }
 ];
 
 const appointmentTimes = ["9 AM", "10 AM", "11 AM", "2 PM", "3 PM", "4 PM"];
 
-// Other hospital information (facilities, timings, directions)
+const tips = [
+  "Wash your hands for 20 seconds with soap.",
+  "Drink 6 to 8 glasses of clean water every day.",
+  "Sleep 7 to 8 hours a night. Children need 9 to 11 hours.",
+  "Walk, play or exercise for at least 30 minutes a day.",
+  "Eat fruit and vegetables of many colours, and less sugar and salt.",
+  "Brush your teeth twice a day for 2 minutes.",
+  "Cover your mouth with your elbow when you cough or sneeze.",
+  "Do not let water collect around your home. Mosquitoes breed in it."
+];
+
+// ---------------------------------------------------------------------
+// DANGER SIGNS: these always go straight to Emergency
+// ---------------------------------------------------------------------
+const redFlags = [
+  { keywords: ["chest pain", "pain in chest", "chest tightness", "heart attack", "pain in my chest", "chest is paining"],
+    say: "Chest pain can be a heart attack." },
+  { keywords: ["can't breathe", "cannot breathe", "cant breathe", "difficulty breathing", "difficulty in breathing", "breathing problem",
+               "shortness of breath", "short of breath", "breathless", "not able to breathe", "choking", "gasping"],
+    say: "Difficulty in breathing is an emergency." },
+  { keywords: ["unconscious", "fainted", "not waking", "not responding", "collapsed", "passed out", "lost consciousness"],
+    say: "A person who has collapsed or is not responding needs urgent help." },
+  { keywords: ["seizure", "seizures", "fits", "convulsion", "convulsions", "epilepsy attack"],
+    say: "Fits can be dangerous. Turn the person on their side and do not put anything in their mouth." },
+  { keywords: ["stroke", "face drooping", "face is drooping", "slurred speech", "can't speak", "cannot speak", "paralysis",
+               "one side weak", "weakness on one side", "cannot move arm", "can't move arm", "cannot move one side"],
+    say: "These are signs of a stroke. Every minute matters." },
+  { keywords: ["heavy bleeding", "bleeding a lot", "severe bleeding", "bleeding heavily", "won't stop bleeding", "not stopping bleeding", "blood not stopping"],
+    say: "Press hard on the wound with a clean cloth and do not let go." },
+  { keywords: ["accident", "road accident", "hit by", "fell from height", "head injury", "hit his head", "hit her head", "hit my head"],
+    say: "After an accident or head injury, the patient must be checked at once." },
+  { keywords: ["severe burn", "big burn", "burn on face", "burnt badly", "fire burn", "acid"],
+    say: "For a big burn, cool it with clean running water while you come in." },
+  { keywords: ["poison", "poisoning", "swallowed", "drank kerosene", "pesticide", "overdose", "took too many tablets"],
+    say: "Do not try to make the person vomit. Bring the bottle or packet with you." },
+  { keywords: ["snake bite", "snake", "scorpion", "dog bite", "dog bit", "animal bite", "monkey bite", "cat bite"],
+    say: "Keep the bitten part still. A dog or animal bite needs a rabies injection the same day." },
+  { keywords: ["electric shock", "current shock", "drowning", "drowned"],
+    say: "This is an emergency even if the person seems fine now." },
+  { keywords: ["blood in vomit", "vomiting blood", "coughing blood", "blood in cough"],
+    say: "Bleeding from inside the body is an emergency." },
+  { keywords: ["pregnant and bleeding", "bleeding in pregnancy", "water broke", "water has broken", "labour pain", "labor pain"],
+    say: "Pregnancy bleeding or labour needs the Women's Health team now." }
+];
+
+// Thoughts of self-harm get their own, calm answer
+const selfHarmWords = ["kill myself", "end my life", "suicide", "want to die", "don't want to live", "dont want to live",
+                       "hurt myself", "harm myself", "no reason to live"];
+
+// ---------------------------------------------------------------------
+// SYMPTOMS: urgency 1 = book an appointment, 2 = see a doctor today, 3 = Emergency now
+// followUp: one yes/no question that checks for danger signs
+// ---------------------------------------------------------------------
+const symptoms = [
+  { name: "fever", dept: "General Medicine", urgency: 2,
+    keywords: ["fever", "feverish", "temperature", "high temperature", "chills", "shivering", "body hot"],
+    advice: ["Drink plenty of water, coconut water or soups.", "Rest and wear light clothes.", "Check the temperature every few hours."],
+    followUp: { q: "Has the fever lasted more than 3 days, or is there a rash, bleeding from the gums, a stiff neck or confusion?",
+                yes: 3, yesSay: "These can be signs of dengue, typhoid or another serious infection." } },
+  { name: "cough or cold", dept: "General Medicine", urgency: 1,
+    keywords: ["cough", "coughing", "cold", "runny nose", "blocked nose", "sneezing", "sneeze", "congestion"],
+    advice: ["Drink warm water and rest.", "Cover your mouth when you cough.", "Steam inhalation can help a blocked nose."],
+    followUp: { q: "Are you short of breath, wheezing, or has the cough lasted more than 2 weeks?",
+                yes: 2, yesSay: "A long cough or wheezing must be checked today, for problems like asthma, pneumonia or TB." } },
+  { name: "sore throat", dept: "ENT", urgency: 1,
+    keywords: ["sore throat", "throat pain", "throat infection", "tonsils", "pain while swallowing", "hoarse voice"],
+    advice: ["Gargle with warm salt water.", "Drink warm fluids.", "Rest your voice."],
+    followUp: { q: "Are you unable to swallow your own saliva, or is it hard to breathe?",
+                yes: 3, yesSay: "Not being able to swallow or breathe is an emergency." } },
+  { name: "ear problem", dept: "ENT", urgency: 1,
+    keywords: ["ear pain", "earache", "ear ache", "ear discharge", "hearing problem", "can't hear", "ringing in ear", "ear"],
+    advice: ["Do not put oil, sticks or cotton buds inside the ear.", "Keep the ear dry."],
+    followUp: { q: "Is there pus or blood from the ear, or sudden loss of hearing?",
+                yes: 2, yesSay: "This should be seen by the ENT doctor today." } },
+  { name: "headache", dept: "General Medicine", urgency: 1,
+    keywords: ["headache", "head pain", "head ache", "migraine", "head is paining"],
+    advice: ["Rest in a quiet, dark room.", "Drink water. Thirst can cause headaches.", "Limit screen time."],
+    followUp: { q: "Is it a sudden, very bad headache, or is there vomiting, blurred vision or trouble speaking?",
+                yes: 3, yesSay: "A sudden severe headache with these signs can be a stroke or bleeding in the brain." } },
+  { name: "stomach pain", dept: "General Medicine", urgency: 2,
+    keywords: ["stomach pain", "stomach ache", "stomachache", "abdominal pain", "abdomen pain", "tummy pain", "belly pain",
+               "gastric", "acidity", "gas problem", "stomach is paining", "pain in stomach"],
+    advice: ["Eat light food like rice, curd or khichdi.", "Avoid oily and spicy food.", "Drink water in small sips."],
+    followUp: { q: "Is the pain very severe, on the lower right side, or is there blood in the vomit or stool?",
+                yes: 3, yesSay: "Severe stomach pain can be appendicitis or another emergency." } },
+  { name: "vomiting or loose motions", dept: "General Medicine", urgency: 2,
+    keywords: ["vomiting", "vomit", "vomits", "nausea", "loose motion", "loose motions", "diarrhoea", "diarrhea",
+               "food poisoning", "motions"],
+    advice: ["Drink ORS (oral rehydration solution) in small sips, often.", "Eat light food.", "Wash hands before eating and after the toilet."],
+    followUp: { q: "Are there signs of dehydration: very little urine, very dry mouth, dizziness, or is the patient a small child?",
+                yes: 3, yesSay: "Dehydration can be dangerous, especially in children and older people." } },
+  { name: "skin problem", dept: "Skin", urgency: 1,
+    keywords: ["rash", "rashes", "itching", "itchy", "skin problem", "skin allergy", "pimples", "acne", "spots on skin", "hives", "fungal"],
+    advice: ["Do not scratch.", "Keep the skin clean and dry.", "Wear loose cotton clothes."],
+    followUp: { q: "Is the face, lips or tongue swelling, or is it hard to breathe?",
+                yes: 3, yesSay: "Swelling with breathing trouble is a serious allergic reaction." } },
+  { name: "eye problem", dept: "Eye", urgency: 1,
+    keywords: ["eye pain", "red eye", "red eyes", "itchy eyes", "eye itching", "watery eyes", "blurred vision", "blurry vision",
+               "eye infection", "conjunctivitis", "eyes are paining", "cannot see clearly"],
+    advice: ["Do not rub your eyes.", "Wash hands before touching your eyes.", "Rest your eyes from screens."],
+    followUp: { q: "Was there an injury or a chemical in the eye, or did vision go suddenly?",
+                yes: 3, yesSay: "Eye injuries and sudden vision loss must be treated at once. Wash a chemical out with clean water for 15 minutes." } },
+  { name: "tooth problem", dept: "Dental", urgency: 1,
+    keywords: ["toothache", "tooth ache", "tooth pain", "teeth pain", "bleeding gums", "gums bleeding", "cavity", "sensitive teeth", "broken tooth"],
+    advice: ["Rinse with warm salt water.", "Avoid very hot, cold or sweet food.", "Brush gently twice a day."],
+    followUp: { q: "Is your face swollen, or do you have fever with the tooth pain?",
+                yes: 2, yesSay: "Swelling with fever can be a tooth infection. Please see the dentist today." } },
+  { name: "joint or back pain", dept: "Bones", urgency: 1,
+    keywords: ["back pain", "joint pain", "knee pain", "neck pain", "shoulder pain", "hip pain", "body pain", "muscle pain", "back ache", "backache"],
+    advice: ["Rest the painful part.", "Use a warm compress for old pain.", "Sit and lift heavy things with a straight back."],
+    followUp: { q: "Was there a fall or injury, or is there numbness in the legs or arms?",
+                yes: 2, yesSay: "Pain after an injury, or with numbness, should be checked today." } },
+  { name: "injury or fracture", dept: "Bones", urgency: 2,
+    keywords: ["fracture", "broken bone", "broke my", "broke his", "broke her", "fell down", "i fell", "sprain", "twisted ankle", "twisted my ankle", "swollen ankle"],
+    advice: ["Do not move the injured part.", "Put ice wrapped in a cloth on it for 15 minutes.", "Keep it raised on a pillow."],
+    followUp: { q: "Is the bone out of shape, or is there heavy bleeding or a wound?",
+                yes: 3, yesSay: "An open or badly bent fracture is an emergency." } },
+  { name: "pregnancy", dept: "Women's Health", urgency: 1,
+    keywords: ["pregnant", "pregnancy", "missed period", "expecting a baby", "antenatal", "baby check-up"],
+    advice: ["Come for regular pregnancy check-ups.", "Eat healthy food and drink plenty of water.", "Do not take any medicine without asking the doctor."],
+    followUp: { q: "Is there any bleeding, severe stomach pain, leaking water, or is the baby moving less?",
+                yes: 3, yesSay: "These are danger signs in pregnancy." } },
+  { name: "women's health problem", dept: "Women's Health", urgency: 1,
+    keywords: ["period pain", "periods pain", "irregular periods", "heavy periods", "white discharge", "menstrual", "periods problem"],
+    advice: ["A warm water bag on the stomach can ease period pain.", "Keep a note of your period dates to show the doctor."] },
+  { name: "dizziness or weakness", dept: "General Medicine", urgency: 1,
+    keywords: ["dizzy", "dizziness", "giddiness", "giddy", "weakness", "weak", "tired", "tiredness", "fatigue", "no energy", "light headed"],
+    advice: ["Sit or lie down until it passes.", "Drink water and eat something.", "Do not drive while dizzy."],
+    followUp: { q: "Did you faint, or is there weakness on one side of the body or chest pain?",
+                yes: 3, yesSay: "Fainting or one-sided weakness can be serious." } },
+  { name: "urine problem", dept: "General Medicine", urgency: 1,
+    keywords: ["burning urine", "burning while passing urine", "urine pain", "pain while urinating", "frequent urination", "urine infection", "blood in urine"],
+    advice: ["Drink plenty of water.", "Do not hold urine for long."],
+    followUp: { q: "Do you also have fever or pain in the back or side?",
+                yes: 2, yesSay: "Fever with back pain can be a kidney infection. Please see a doctor today." } },
+  { name: "fast heartbeat", dept: "Heart", urgency: 2,
+    keywords: ["palpitations", "heart beating fast", "fast heartbeat", "heart racing", "irregular heartbeat"],
+    advice: ["Sit down and breathe slowly.", "Avoid tea, coffee and energy drinks today."],
+    followUp: { q: "Is there chest pain, fainting or difficulty breathing with it?",
+                yes: 3, yesSay: "A racing heart with these signs is an emergency." } },
+  { name: "stress or sadness", dept: "Counselling", urgency: 1,
+    keywords: ["stress", "stressed", "anxiety", "anxious", "worried", "tension", "depressed", "depression", "sad", "lonely",
+               "can't sleep", "cannot sleep", "sleep problem", "insomnia", "panic"],
+    advice: ["Talk to someone you trust about how you feel.", "Try slow breathing: in for 4 seconds, out for 6.", "Keep a regular sleep time and go for a walk."] },
+  { name: "allergy", dept: "General Medicine", urgency: 1,
+    keywords: ["allergy", "allergic", "dust allergy"],
+    advice: ["Try to find and avoid what causes it: dust, pollen, a food or a pet.", "Keep your room clean and free of dust."],
+    followUp: { q: "Is the face, lips or tongue swelling, or is it hard to breathe?",
+                yes: 3, yesSay: "That can be a severe allergic reaction." } },
+  { name: "sugar or BP problem", dept: "General Medicine", urgency: 1,
+    keywords: ["sugar high", "high sugar", "sugar low", "low sugar", "sugar is high", "sugar is low", "bp high", "high bp", "bp low", "low bp",
+               "bp is high", "bp is low", "pressure is high", "pressure is low", "blood pressure high", "high blood pressure"],
+    advice: ["Keep a record of your readings with the date and time.", "Do not stop or change your medicines without the doctor."],
+    followUp: { q: "Is there chest pain, confusion, fainting, very bad headache or blurred vision?",
+                yes: 3, yesSay: "Very high or very low sugar or BP with these signs is an emergency." } }
+];
+
+// Words that show the patient is a child: guidance then goes to the Children department
+const childWords = ["child", "children", "baby", "babies", "son", "daughter", "kid", "kids", "infant", "newborn", "toddler", "boy", "girl"];
+const childDepartments = ["General Medicine", "ENT", "Skin"];   // these move to Children for a child
+
+// ---------------------------------------------------------------------
+// DISEASES: short information, which department, when to rush
+// ---------------------------------------------------------------------
+const diseases = [
+  { name: "Diabetes", keywords: ["diabetes", "diabetic", "sugar disease", "sugar patient"], dept: "General Medicine",
+    info: "Diabetes means the blood sugar stays too high. Signs are a lot of thirst, passing urine often, tiredness and slow-healing wounds.",
+    care: "Eat less sugar and white rice, walk every day, check sugar regularly and take medicines exactly as the doctor says." },
+  { name: "High blood pressure", keywords: ["hypertension", "blood pressure", "bp problem", "bp patient"], dept: "General Medicine",
+    info: "High blood pressure often has no signs, but over years it can harm the heart, brain and kidneys.",
+    care: "Eat less salt, stay active, avoid smoking and check BP regularly." },
+  { name: "Asthma", keywords: ["asthma", "wheezing", "inhaler"], dept: "General Medicine",
+    info: "Asthma makes the air tubes in the lungs narrow, causing cough, wheezing and breathlessness.",
+    care: "Avoid dust and smoke, keep the inhaler the doctor gave you with you, and come to Emergency if breathing becomes hard." },
+  { name: "Dengue", keywords: ["dengue"], dept: "General Medicine",
+    info: "Dengue is spread by mosquito bites. It causes high fever, body pain, pain behind the eyes and sometimes a rash.",
+    care: "Drink plenty of fluids and get a blood test. Danger signs are bleeding gums, black stools, severe stomach pain or vomiting: come to Emergency at once. Stop mosquitoes by removing standing water." },
+  { name: "Malaria", keywords: ["malaria"], dept: "General Medicine",
+    info: "Malaria is spread by mosquitoes. It causes fever with shivering that comes and goes, sweating and headache.",
+    care: "A blood test confirms it. Use mosquito nets and repellent, and complete the full treatment the doctor gives." },
+  { name: "Typhoid", keywords: ["typhoid"], dept: "General Medicine",
+    info: "Typhoid spreads through dirty water and food. It causes fever that rises day by day, stomach pain and weakness.",
+    care: "Drink boiled or filtered water, wash hands, and finish the full treatment from the doctor." },
+  { name: "Tuberculosis", keywords: ["tuberculosis", "tb"], dept: "General Medicine",
+    info: "TB is a lung infection. Signs are a cough for more than 2 weeks, fever in the evening, weight loss and night sweats.",
+    care: "TB can be cured. Testing and treatment are free at government centres. The full course of medicines must be completed." },
+  { name: "Jaundice", keywords: ["jaundice", "hepatitis", "yellow eyes", "yellow skin"], dept: "General Medicine",
+    info: "Jaundice means yellow eyes and skin, usually because of a liver problem such as hepatitis.",
+    care: "Drink clean, boiled water, eat simple food, avoid alcohol and get a blood test." },
+  { name: "Thyroid problem", keywords: ["thyroid"], dept: "General Medicine",
+    info: "The thyroid gland in the neck controls energy. Problems can cause weight change, tiredness or feeling too hot or cold.",
+    care: "A blood test finds it. Take thyroid medicine at the same time every day if the doctor gives it." },
+  { name: "Anaemia", keywords: ["anaemia", "anemia", "low hemoglobin", "low haemoglobin", "less blood"], dept: "General Medicine",
+    info: "Anaemia means too little haemoglobin in the blood. It causes tiredness, pale skin and breathlessness.",
+    care: "Eat iron-rich food: green leafy vegetables, dates, jaggery, pulses and eggs. A blood test checks the level." },
+  { name: "Migraine", keywords: ["migraine"], dept: "Neurology",
+    info: "Migraine is a strong headache, often on one side, with sensitivity to light and sometimes vomiting.",
+    care: "Sleep on time, drink water, do not skip meals and note what triggers it." },
+  { name: "Arthritis", keywords: ["arthritis"], dept: "Bones",
+    info: "Arthritis is swelling and pain in the joints, often in the knees and hands.",
+    care: "Gentle daily exercise, a healthy weight and warm compresses help." },
+  { name: "Kidney stone", keywords: ["kidney stone", "kidney stones", "stone in kidney"], dept: "General Medicine",
+    info: "Kidney stones cause very bad pain in the side or back that can move to the lower stomach.",
+    care: "Drink plenty of water. Severe pain with vomiting or fever needs the Emergency department." },
+  { name: "Flu and COVID", keywords: ["flu", "influenza", "covid", "corona", "viral fever"], dept: "General Medicine",
+    info: "Flu and COVID are viral infections causing fever, cough, sore throat and body pain.",
+    care: "Rest, drink fluids, wear a mask near others and wash hands. Come to Emergency if breathing becomes difficult." },
+  { name: "Chickenpox", keywords: ["chickenpox", "chicken pox"], dept: "General Medicine",
+    info: "Chickenpox causes fever and itchy, fluid-filled spots all over the body. It spreads easily.",
+    care: "Stay home until all spots dry, cut nails short and avoid scratching." },
+  { name: "Cataract", keywords: ["cataract"], dept: "Eye",
+    info: "A cataract makes the lens of the eye cloudy, so vision becomes blurred, mostly in older people.",
+    care: "It is treated with a simple operation. Book an eye test." },
+  { name: "Heart disease", keywords: ["heart disease", "heart problem", "heart patient", "heart block"], dept: "Heart",
+    info: "Heart disease can cause chest pain, breathlessness and tiredness on walking.",
+    care: "Do not smoke, eat less oil and salt, walk daily and attend regular heart check-ups. Chest pain means Emergency at once." }
+];
+
+// ---------------------------------------------------------------------
+// FIRST AID for small problems (safe steps only - no medicines)
+// ---------------------------------------------------------------------
+const firstAid = [
+  { name: "small cut", keywords: ["cut", "small cut", "cut my finger", "minor cut", "scratch", "wound"],
+    steps: ["Wash your hands, then wash the cut with clean running water.", "Press with a clean cloth until the bleeding stops.", "Cover it with a clean bandage.",
+            "Come to the Emergency if it is deep, very dirty, or will not stop bleeding in 10 minutes."] },
+  { name: "minor burn", keywords: ["burn", "burnt", "burned", "small burn", "minor burn", "hot water fell", "hot oil"],
+    steps: ["Cool the burn under clean running water for 20 minutes.", "Remove rings or tight things near it.", "Cover loosely with a clean cloth. Do not apply toothpaste, ice or butter.",
+            "Come to the Emergency if it is bigger than the patient's palm, on the face, or the skin is white or black."] },
+  { name: "nosebleed", keywords: ["nosebleed", "nose bleed", "nose bleeding", "bleeding from nose", "blood from nose", "nose is bleeding", "bleeding nose", "blood coming from nose"],
+    steps: ["Sit up and lean forward, not back.", "Pinch the soft part of the nose for 10 minutes.", "Breathe through the mouth.",
+            "Come to the Emergency if it does not stop after 20 minutes."] },
+  { name: "sprain", keywords: ["sprain", "sprained", "twisted"],
+    steps: ["Rest the part.", "Put ice wrapped in a cloth on it for 15 minutes.", "Keep it raised on a pillow.",
+            "See the Bones doctor if you cannot put weight on it."] },
+  { name: "insect bite or bee sting", keywords: ["insect bite", "bee sting", "bee", "wasp", "mosquito bite", "ant bite", "sting"],
+    steps: ["Scrape out any sting with a card.", "Wash with soap and water.", "Put a cold cloth on it.",
+            "Come to the Emergency at once if the face or lips swell or breathing is hard."] },
+  { name: "heat exhaustion", keywords: ["heat stroke", "heatstroke", "sun stroke", "too much heat", "heat exhaustion"],
+    steps: ["Move to a cool, shady place.", "Loosen clothes and sponge with cool water.", "Give sips of water or ORS if the person is awake.",
+            "Come to the Emergency if the person is confused, very hot or not sweating."] }
+];
+
+// ---------------------------------------------------------------------
+// OTHER HOSPITAL INFORMATION (facilities, timings, directions)
+// ---------------------------------------------------------------------
 const facilities = [
-  { keywords: ["pharmacy", "medicine", "medicines", "medical shop", "chemist", "tablet", "tablets", "drugs"],
+  { keywords: ["pharmacy", "medical shop", "chemist", "buy medicine", "medicine shop"],
     answer: "The Pharmacy is on the Ground Floor, to the right of the reception. It is open 24 hours." },
   { keywords: ["visiting", "visit", "visitor", "visitors", "meet patient", "see patient"],
     answer: "Visiting hours are 11 AM to 1 PM, and 5 PM to 7 PM. Only two visitors are allowed per patient at a time. ICU visiting is only from 5 PM to 6 PM." },
-  { keywords: ["opd", "out patient", "outpatient", "consultation", "timings", "working hours", "open", "closed", "sunday"],
-    answer: "The hospital is open 24 hours a day, 7 days a week. Doctor consultations, called OPD, are Monday to Saturday, 9 AM to 5 PM. On Sunday, only the Emergency department sees patients." },
+  { keywords: ["opd", "out patient", "outpatient", "timings", "working hours", "open", "closed", "sunday", "holiday"],
+    answer: "The hospital is open 24 hours, every day. Doctor consultations, called OPD, are Monday to Saturday, 9 AM to 5 PM. On Sunday, only the Emergency department sees patients." },
   { keywords: ["ambulance"], important: true,
     answer: "For an ambulance, call 108. You can also call the hospital on 040 1234 5600." },
-  { keywords: ["blood test", "lab", "laboratory", "test", "tests", "sample", "report", "reports", "urine test", "sugar test"],
-    answer: "The Laboratory is on the Ground Floor, Room 12. Blood samples are collected from 7 AM to 11 AM. Most reports are ready the same evening at the reception." },
-  { keywords: ["x-ray", "xray", "x ray", "scan", "scans", "ct", "mri", "ultrasound", "radiology"],
-    answer: "X-ray, ultrasound and scans are in the Radiology Department, Basement, Room B2. It is open from 8 AM to 8 PM." },
+  { keywords: ["blood test", "lab", "laboratory", "test", "sample", "report", "reports", "urine test", "sugar test", "fasting"],
+    answer: "The Laboratory is on the Ground Floor, Room 12. Blood samples are collected from 7 AM to 11 AM. For a fasting sugar test, do not eat for 8 to 10 hours before; water is fine. Most reports are ready the same evening." },
+  { keywords: ["x-ray", "xray", "x ray", "scan", "ct", "mri", "ultrasound", "radiology", "ecg"],
+    answer: "X-ray, ultrasound and scans are in the Radiology Department, Basement, Room B2, 8 AM to 8 PM. ECG is done in the Heart department, Room 101." },
   { keywords: ["washroom", "toilet", "restroom", "bathroom"],
     answer: "Washrooms are on every floor, next to the lifts." },
-  { keywords: ["canteen", "food", "cafeteria", "eat", "hungry", "coffee", "tea", "water"],
-    answer: "The canteen is on the Ground Floor, behind the reception. It is open from 7 AM to 10 PM. Drinking water is available on every floor." },
+  { keywords: ["canteen", "food", "cafeteria", "hungry", "coffee", "tea", "drinking water"],
+    answer: "The canteen is on the Ground Floor, behind the reception, 7 AM to 10 PM. Drinking water is available on every floor." },
   { keywords: ["lift", "elevator", "stairs"],
     answer: "Lifts are in the middle of the building, opposite the reception. Stairs are on both sides." },
   { keywords: ["wheelchair", "wheel chair", "stretcher"],
     answer: "Wheelchairs and stretchers are free to use. Please ask at the main entrance or the reception." },
   { keywords: ["parking", "car", "bike", "vehicle"],
     answer: "Car parking is in the basement. Two-wheeler parking is on the left side of the main gate." },
-  { keywords: ["bill", "billing", "payment", "pay", "fees", "fee", "cost", "cash", "upi"],
+  { keywords: ["bill", "billing", "payment", "pay", "fees", "fee", "cost", "charges", "cash", "upi"],
     answer: "The Billing Counter is on the Ground Floor, next to the pharmacy. You can pay by cash, card or UPI." },
-  { keywords: ["insurance", "health card", "cashless"],
-    answer: "For insurance and cashless treatment, please visit the Insurance Desk on the Ground Floor, Counter 3." },
+  { keywords: ["insurance", "health card", "cashless", "ayushman"],
+    answer: "For insurance and cashless treatment, visit the Insurance Desk on the Ground Floor, Counter 3. Bring your health card and ID." },
   { keywords: ["reception", "help desk", "enquiry", "inquiry", "information desk"],
     answer: "The Reception is on the Ground Floor, at the main entrance. It is open 24 hours." },
   { keywords: ["blood bank", "donate blood", "blood donation", "blood donor"], important: true,
     answer: "The Blood Bank is on the First Floor, Room 110. It is open 24 hours." },
-  { keywords: ["vaccine", "vaccination", "injection", "immunisation", "immunization"],
-    answer: "Vaccinations are given in the Children department, First Floor, Room 105, from 9 AM to 1 PM on weekdays." },
+  { keywords: ["vaccine", "vaccination", "vaccinations", "immunisation", "immunization", "injection for baby"],
+    answer: "Vaccinations are given in the Children department, First Floor, Room 105, 9 AM to 1 PM on weekdays. Please bring the vaccination card." },
+  { keywords: ["health check", "health checkup", "health check-up", "full body checkup", "master checkup", "check up", "checkup"],
+    answer: "Full health check-ups are done every morning from 7 AM. Please come fasting and book at the reception." },
+  { keywords: ["what to bring", "what should i bring", "bring", "documents", "id card", "id proof", "old reports"],
+    answer: "Please bring an ID card, your old reports and prescriptions, the list of medicines you take, and your insurance card if you have one." },
   { keywords: ["address", "location", "where is the hospital", "hospital located"],
     answer: "CareWell Smart Hospital is at 12 Health Street, Hyderabad." },
-  { keywords: ["phone", "contact", "number", "call hospital", "helpline"],
+  { keywords: ["phone", "contact", "phone number", "call hospital", "helpline"],
     answer: "You can call CareWell Hospital on 040 1234 5600. For an ambulance, call 108." },
   { keywords: ["discharge"],
     answer: "Discharge papers are given by the ward nurse after the doctor's visit. Please clear the bill at the Billing Counter on the Ground Floor first." },
   { keywords: ["lost", "lost and found", "missing"],
     answer: "Lost items are kept at the Security Desk at the main entrance." },
   { keywords: ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "namaste"],
-    answer: "Hello! Welcome to CareWell Smart Hospital. How can I help you today?" },
+    answer: "Hello! Welcome to CareWell Smart Hospital. Tell me how you are feeling, or ask about doctors, tests and directions." },
   { keywords: ["thank", "thanks", "thank you"],
     answer: "You are welcome! Get well soon, and take care." },
   { keywords: ["bye", "goodbye", "see you"],
     answer: "Goodbye! Have a healthy day." },
   { keywords: ["who are you", "your name", "what are you"],
-    answer: "I am the CareWell Voice Assistant. I know about our doctors, departments, beds, timings and directions." }
+    answer: "I am the CareWell Voice Assistant. I can guide you to the right doctor from your symptoms, explain common diseases, give first aid steps, book appointments and give directions." }
 ];
 
-// Quick question buttons shown under the chat
-const sampleQuestions = [
-  "Which doctors are available today?", "Where is the heart department?",
-  "Free beds in ICU?", "Is Dr. Fatima available?", "Visiting hours?",
-  "How do I book an appointment?", "Where is the pharmacy?", "Give me a health tip"
-];
+// =====================================================================
+//  PART B - THE ASSISTANT'S BRAIN
+// =====================================================================
 
-// =====================================================
-// 2. BUILD THE ANSWERS FROM THE DATA
-//    Each answer: keywords the visitor might say + answer
-//    An answer can also be a function, so it is always up to date.
-// =====================================================
-const knowledge = [];
-
-function listNames(list) {           // ["A","B","C"] -> "A, B and C"
+// ---------- helpers ----------
+function clean(text) {
+  return " " + text.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9'\s-]/g, " ").replace(/\s+/g, " ").trim() + " ";
+}
+function has(text, word) {             // whole word or phrase, also its plural
+  return text.includes(" " + word + " ") || text.includes(" " + word + "s ") || text.includes(" " + word + "es ");
+}
+function hasAny(text, words) { return words.some(w => has(text, w)); }
+function score(text, words) {
+  let s = 0;
+  for (const w of words) if (has(text, w)) s += 1 + w.length / 10;
+  return s;
+}
+function listNames(list) {
   if (list.length <= 1) return list.join("");
   return list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
 }
-
-// One answer for every department
-for (const d of departments) {
-  knowledge.push({
-    keywords: d.keywords, important: true,
-    answer: () => {
-      const docs = doctors.filter(doc => doc.dept === d.name).map(doc =>
-        doc.name + (doc.available ? " (available today, " + doc.timing + ")" : " (not available today)"));
-      const where = d.room.startsWith("near") ? d.floor + ", " + d.room : d.floor + ", Room " + d.room;
-      return "The " + d.name + " department is for " + d.about + ". It is on the " + where +
-             ", " + d.timing + ". Doctors: " + listNames(docs) + ".";
-    }
-  });
+function findDept(name) { return departments.find(d => d.name === name); }
+function deptPlace(d) { return d.room.startsWith("near") ? d.floor + ", " + d.room : d.floor + ", " + d.room; }
+function doctorsIn(deptName, onlyAvailable) {
+  return doctors.filter(doc => doc.dept === deptName && (!onlyAvailable || doc.available));
+}
+function doctorLine(deptName) {
+  const avail = doctorsIn(deptName, true);
+  if (avail.length) return listNames(avail.map(d => d.name + " (" + d.timing + ")")) + (avail.length > 1 ? " are" : " is") + " available today.";
+  return "No doctor of this department is available today. Please ask the reception for the next date.";
 }
 
-// One answer for every doctor (say the first name or the full name)
-for (const doc of doctors) {
-  const parts = doc.name.replace("Dr. ", "").toLowerCase().split(" ");   // ["meera","rao"]
-  knowledge.push({
-    keywords: [parts[0], parts.join(" "), "dr " + parts[0], "doctor " + parts[0]], important: true,
-    answer: () => {
-      const d = departments.find(x => x.name === doc.dept);
-      return doc.name + " works in the " + doc.dept + " department, " + d.floor + ". " +
-        (doc.available ? doc.name + " is available today, " + doc.timing + "."
-                       : doc.name + " is not available today. Please ask the reception for another doctor.");
-    }
-  });
-}
+const URGENCY = {
+  3: { label: "EMERGENCY – GO NOW", colour: "red" },
+  2: { label: "SEE A DOCTOR TODAY", colour: "orange" },
+  1: { label: "BOOK AN APPOINTMENT", colour: "green" }
+};
+const NOT_DIAGNOSIS = "This is general guidance, not a diagnosis. A doctor will examine you.";
 
-// One answer for every ward (free beds)
-for (const w of wards) {
-  knowledge.push({
-    keywords: w.keywords.concat([w.name.toLowerCase()]), important: true,
-    answer: () => {
-      const beds = w.free === 0 ? "has no free beds right now"
-                 : "has " + w.free + " free " + (w.free === 1 ? "bed" : "beds") + " out of " + w.total;
-      return "The " + w.name + " is on the " + w.floor + ". It " + beds + "." + (w.note ? " " + w.note : "");
-    }
-  });
-}
+// ---------- conversation memory ----------
+const state = {
+  waitingFor: null,     // "followup" | "book-dept" | "book-name" | "book-time" | "book-offer"
+  pending: null,        // data for the question we asked
+  booking: {},
+  lastReply: null
+};
 
-// Lists and live answers
-knowledge.push(
-  { keywords: ["bed", "free bed", "bed availability", "vacant"],   // "beds" also matches "bed"
-    answer: () => "Free beds now: " + listNames(wards.map(w => w.name + " " + w.free + " of " + w.total)) + "." },
+// ---------- the main function: question in -> reply out ----------
+// reply = { say: "spoken text", card: {...} or null, listenAgain: true/false }
+function respond(question) {
+  const text = clean(question);
+  if (text.trim() === "") return { say: "I did not hear anything. Please try again." };
 
-  { keywords: ["department", "departments", "all departments", "which departments", "services"],
-    answer: () => "We have " + departments.length + " departments: " + listNames(departments.map(d => d.name)) +
-                  ". Ask me about any of them, for example: where is the Eye department?" },
-
-  { keywords: ["doctors", "all doctors", "list of doctors", "doctor list", "specialist", "specialists"],
-    answer: () => "Our doctors are " + listNames(doctors.map(d => d.name + " for " + d.dept)) + "." },
-
-  { keywords: ["available", "available today", "doctors today", "on duty", "who is available", "present today"],
-    answer: () => "Doctors available today: " +
-                  listNames(doctors.filter(d => d.available).map(d => d.name + " for " + d.dept)) + "." },
-
-  { keywords: ["appointment", "appointments", "book", "booking", "token", "slot", "slots"],
-    answer: () => "You can book an appointment on our website or at the reception. Time slots are " +
-                  listNames(appointmentTimes) + ". You will get a token number like C-001. Please come 15 minutes early and bring an ID card." },
-
-  { keywords: ["tip", "tips", "health tip", "advice", "healthy", "stay healthy"],
-    answer: () => "Here is a health tip: " + tips[Math.floor(Math.random() * tips.length)] },
-
-  { keywords: ["time now", "current time", "time is it", "tell me the time"],
-    answer: () => "The time now is " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + "." },
-
-  { keywords: ["help", "what can you do", "what can i ask", "options"],
-    answer: () => "You can ask me about departments, doctors and who is available today, free beds, booking an appointment, visiting hours, the pharmacy, lab tests, X-ray, canteen, washrooms, parking, billing, or ask for a health tip." }
-);
-
-// Facilities go last
-for (const f of facilities) knowledge.push(f);
-
-// =====================================================
-// 3. UNDERSTAND THE QUESTION (simple keyword AI)
-//    Each answer gets a score: +1 for every keyword found.
-//    Longer keywords count a little more. Highest score wins.
-//    important: true  gives an answer 2 extra points.
-// =====================================================
-function findAnswer(question) {
-  const text = " " + question.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ") + " ";
-  let best = null;
-  let bestScore = 0;
-
-  for (const item of knowledge) {
-    let score = 0;
-    for (const word of item.keywords) {
-      if (text.includes(" " + word + " ") || text.includes(" " + word + "s ")) {
-        score += 1 + word.length / 10;
-      }
-    }
-    if (score > 0 && item.important) score += 2;   // special places win over general words
-    if (score > bestScore) {
-      bestScore = score;
-      best = item;
-    }
+  // 0. Commands that work any time
+  if (hasAny(text, ["repeat", "say again", "say that again", "pardon"]) && state.lastReply) return state.lastReply;
+  if (hasAny(text, ["cancel", "stop booking", "start again", "start over", "never mind"])) {
+    resetState();
+    return remember({ say: "Okay, cancelled. How can I help you?" });
   }
 
-  if (best) return typeof best.answer === "function" ? best.answer() : best.answer;
-  return "Sorry, I did not understand that. You can ask about doctors, departments, free beds, visiting hours, the pharmacy, lab tests or directions. Say help to hear everything I know.";
+  // 1. Self-harm thoughts: calm, caring answer, always first
+  if (hasAny(text, selfHarmWords)) { resetState(); return remember(selfHarmReply()); }
+
+  // 2. Danger signs: always go to Emergency, even in the middle of a conversation
+  const flag = redFlags.find(f => hasAny(text, f.keywords));
+  if (flag) { resetState(); return remember(emergencyReply(flag.say)); }
+
+  // 3. Answer to a question we asked earlier
+  if (state.waitingFor) {
+    const r = continueConversation(text, question);
+    if (r) return remember(r);
+  }
+
+  // 4. Asking for a medicine or a dose: we never suggest medicines
+  const asksMedicine = /\b(which|what|suggest|give me|tell me)\b.*\b(medicine|medicines|tablet|tablets|syrup|drug|antibiotic)\b|\b(medicine|tablet|tablets|syrup)s? for\b|\bdose\b|\bdosage\b|\bhow many tablets\b|\bcan i take\b.*\b(medicine|tablet|tablets|syrup)\b|\bpainkillers?\b/.test(text)
+                       || hasAny(text, ["paracetamol", "dolo", "crocin", "ibuprofen", "aspirin", "antibiotic", "antibiotics", "cough syrup"]);
+
+  // 5. Symptoms
+  const found = symptoms.filter(s => hasAny(text, s.keywords));
+  if (found.length) return remember(symptomReply(found, text, asksMedicine));
+
+  if (asksMedicine) return remember({
+    say: "I am sorry, I cannot suggest medicines or doses. Only a doctor can decide the right medicine for you. Tell me your symptoms and I will guide you to the right doctor, or ask the pharmacist on the Ground Floor about a prescription you already have."
+  });
+
+  // 6. Diseases
+  const dis = best(diseases.map(d => ({ item: d, s: score(text, d.keywords) })));
+  if (dis) return remember(diseaseReply(dis));
+
+  // 7. First aid for small problems
+  const aid = best(firstAid.map(a => ({ item: a, s: score(text, a.keywords) })));
+  if (aid) return remember(firstAidReply(aid));
+
+  // 8. Booking an appointment
+  if (hasAny(text, ["book", "booking", "appointment", "token", "slot"])) return remember(startBooking(text));
+
+  // 9. Departments, doctors, beds, facilities
+  const info = infoReply(text);
+  if (info) return remember(info);
+
+  return remember({
+    say: "Sorry, I did not understand that. You can tell me how you feel, for example: I have fever and cough. Or ask about a disease, first aid, booking, doctors or directions. Say help to hear everything I can do."
+  });
 }
 
-// =====================================================
-// 4. SPEAK THE ANSWER (Text to Speech)
-// =====================================================
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const voice = new SpeechSynthesisUtterance(text);
-  const voices = speechSynthesis.getVoices();
-  voice.voice = voices.find(v => v.lang === "en-IN") ||
-                voices.find(v => v.lang.startsWith("en")) || null;
-  voice.lang = "en-IN";
-  voice.rate = 0.95;
-  speechSynthesis.speak(voice);
+function remember(r) { state.lastReply = r; return r; }
+function resetState() { state.waitingFor = null; state.pending = null; state.booking = {}; }
+function best(scored) {
+  const top = scored.filter(x => x.s > 0).sort((a, b) => b.s - a.s)[0];
+  return top ? top.item : null;
 }
 
-// =====================================================
-// 5. CHAT WINDOW
-// =====================================================
+// ---------- replies ----------
+function emergencyReply(reason) {
+  const d = findDept("Emergency");
+  return {
+    say: reason + " Please go to the Emergency department now. It is on the Ground Floor, near the main entrance, open 24 hours. If the patient cannot come, call 108 for an ambulance.",
+    card: { urgency: 3, title: "EMERGENCY – GO NOW", dept: d,
+            doctors: doctorLine("Emergency"),
+            advice: [reason, "Go to the Emergency department now – Ground Floor, main entrance.", "Cannot come? Call 108 for an ambulance."] },
+    alarm: true
+  };
+}
+
+function selfHarmReply() {
+  return {
+    say: "I am really sorry you are feeling this way. You are not alone, and help is here right now. Please tell a family member or a nurse near you, or go to the Emergency department on the Ground Floor. You can also call Tele-MANAS on 14416, free, any time, to talk to a counsellor. Our counsellor, Dr. Anjali Desai, is in Room 112 on the First Floor.",
+    card: { urgency: 3, title: "You are not alone", dept: findDept("Counselling"),
+            doctors: "Dr. Anjali Desai, counsellor, First Floor, Room 112.",
+            advice: ["Tell someone near you right now – a family member, nurse or friend.", "Emergency department, Ground Floor, is open 24 hours.", "Call Tele-MANAS 14416 – free, any time."] }
+  };
+}
+
+// Decide the department and urgency from all the symptoms the patient said
+function symptomReply(found, text, asksMedicine) {
+  const isChild = hasAny(text, childWords);
+  found.sort((a, b) => b.urgency - a.urgency);       // most urgent first
+  const main = found[0];
+  let deptName = main.dept;
+  if (isChild && childDepartments.includes(deptName)) deptName = "Children";
+
+  const base = { symptoms: found, deptName, isChild, urgency: Math.max(...found.map(s => s.urgency)), asksMedicine };
+
+  // Ask one safety question first, if a symptom has one
+  const withQ = found.find(s => s.followUp);
+  if (withQ) {
+    state.waitingFor = "followup";
+    state.pending = Object.assign(base, { followUp: withQ.followUp });
+    const names = listNames(found.map(s => s.name));
+    return {
+      say: (asksMedicine ? "I cannot suggest medicines, but I can guide you to the right doctor. " : "") +
+           "You mentioned " + names + (isChild ? " in a child" : "") + ". One question to check for danger signs: " + withQ.followUp.q + " Please say yes or no.",
+      listenAgain: true
+    };
+  }
+  return guidance(base, false);
+}
+
+function continueConversation(text, original) {
+  const yes = hasAny(text, ["yes", "yeah", "yep", "yup", "haan", "ha", "han", "correct", "right", "true", "it is", "there is", "sure", "ok", "okay", "please do"]);
+  const no  = hasAny(text, ["no", "nope", "nahi", "nah", "not", "none", "nothing", "don't", "dont"]);
+
+  if (state.waitingFor === "followup") {
+    if (!yes && !no) { resetState(); return null; }          // a new question instead
+    const p = state.pending;
+    resetState();
+    if (yes && !no) {
+      p.urgency = Math.max(p.urgency, p.followUp.yes);
+      if (p.urgency === 3) return emergencyReply(p.followUp.yesSay);
+      return guidance(p, true);
+    }
+    return guidance(p, false);
+  }
+
+  if (state.waitingFor === "book-offer") {
+    const dept = state.pending;
+    resetState();
+    if (yes && !no) { state.booking = { dept }; state.waitingFor = "book-name";
+      return { say: "Okay. What is the patient's name?", listenAgain: true }; }
+    if (no) return { say: "Okay. Get well soon. Is there anything else I can help with?" };
+    return null;
+  }
+
+  if (state.waitingFor === "book-dept") {
+    const d = deptFromText(text);
+    if (!d) return { say: "Which department? For example: General Medicine, Children, Eye, Dental or Bones. Or tell me the problem, like fever or tooth pain.", listenAgain: true };
+    state.booking.dept = d; state.waitingFor = "book-name";
+    return { say: "The " + d + " department. What is the patient's name?", listenAgain: true };
+  }
+
+  if (state.waitingFor === "book-name") {
+    const name = original.replace(/^(my name is|name is|i am|it is|patient name is|the name is)\s+/i, "").replace(/[^A-Za-z .]/g, "").trim();
+    if (name.length < 2) return { say: "Sorry, please say the patient's name again.", listenAgain: true };
+    state.booking.name = name.replace(/\b\w/g, c => c.toUpperCase());
+    state.waitingFor = "book-time";
+    return { say: "Thank you, " + state.booking.name + ". Which time would you like: " + listNames(appointmentTimes) + "?", listenAgain: true };
+  }
+
+  if (state.waitingFor === "book-time") {
+    const t = timeFromText(text);
+    if (!t) return { say: "Please choose one of these times: " + listNames(appointmentTimes) + ".", listenAgain: true };
+    const b = state.booking;
+    b.time = t;
+    b.token = nextToken();
+    resetState();
+    saveBooking(b);
+    const d = findDept(b.dept);
+    return {
+      say: "Your appointment is booked. Token number " + b.token.replace("-", " ").split("").join(" ") + ", for " + b.name + ", in the " + b.dept + " department at " + b.time + ", " + deptPlace(d) + ". Please come 15 minutes early and bring an ID card.",
+      card: { urgency: 0, title: "Appointment booked", dept: d, token: b.token,
+              doctors: doctorLine(b.dept),
+              advice: ["Patient: " + b.name, "Time: " + b.time, "Come 15 minutes early with an ID card and old reports."] }
+    };
+  }
+  return null;
+}
+
+function guidance(p, afterYes) {
+  const d = findDept(p.deptName);
+  const advice = [];
+  if (afterYes) advice.push(p.followUp.yesSay);
+  for (const s of p.symptoms) for (const a of (s.advice || [])) if (!advice.includes(a)) advice.push(a);
+  if (p.asksMedicine) advice.push("I cannot suggest medicines or doses. The doctor will decide the right medicine.");
+  advice.push(NOT_DIAGNOSIS);
+
+  const level = URGENCY[p.urgency];
+  const when = p.urgency === 2 ? "Please see a doctor today." : "Please book an appointment.";
+  const say = (afterYes ? p.followUp.yesSay + " " : "") + when +
+    " Go to the " + d.name + " department, " + deptPlace(d) + ", " + d.timing + ". " + doctorLine(d.name) +
+    " Meanwhile: " + p.symptoms.flatMap(s => s.advice || []).slice(0, 2).join(" ") +
+    (p.asksMedicine ? " I cannot suggest medicines; the doctor will decide." : "") +
+    " Would you like me to book an appointment?";
+
+  state.waitingFor = "book-offer";
+  state.pending = d.name;
+  return {
+    say,
+    card: { urgency: p.urgency, title: level.label, dept: d, doctors: doctorLine(d.name), advice,
+            symptoms: p.symptoms.map(s => s.name) },
+    listenAgain: true
+  };
+}
+
+function diseaseReply(dis) {
+  const d = findDept(dis.dept);
+  return {
+    say: dis.info + " " + dis.care + " For this, see the " + d.name + " department, " + deptPlace(d) + ". " + doctorLine(d.name),
+    card: { urgency: 0, title: dis.name, dept: d, doctors: doctorLine(d.name), advice: [dis.info, dis.care, NOT_DIAGNOSIS] }
+  };
+}
+
+function firstAidReply(aid) {
+  return {
+    say: "First aid for a " + aid.name + ". " + aid.steps.join(" "),
+    card: { urgency: 0, title: "First aid: " + aid.name, dept: null, doctors: "", advice: aid.steps }
+  };
+}
+
+// ---------- booking ----------
+function deptFromText(text) {
+  for (const d of departments) if (has(text, d.name.toLowerCase()) || hasAny(text, d.keywords)) return d.name;
+  const s = symptoms.find(x => hasAny(text, x.keywords));
+  if (s) return hasAny(text, childWords) && childDepartments.includes(s.dept) ? "Children" : s.dept;
+  const shortNames = { heart: "Heart", children: "Children", child: "Children", eye: "Eye", eyes: "Eye", bone: "Bones", bones: "Bones",
+                       teeth: "Dental", tooth: "Dental", skin: "Skin", ear: "ENT", nose: "ENT", throat: "ENT", brain: "Neurology",
+                       women: "Women's Health", pregnancy: "Women's Health", general: "General Medicine", medicine: "General Medicine" };
+  for (const w in shortNames) if (has(text, w)) return shortNames[w];
+  return null;
+}
+function timeFromText(text) {
+  const words = { nine: "9", ten: "10", eleven: "11", two: "2", three: "3", four: "4" };
+  let t = text;
+  for (const w in words) t = t.replace(new RegExp(" " + w + " ", "g"), " " + words[w] + " ");
+  t = t.replace(/ (a m|am|a\.m) /g, " am ").replace(/ (p m|pm|p\.m) /g, " pm ").replace(/ o clock /g, " ");
+  const m = t.match(/ (9|10|11|2|3|4)(:00)? ?(am|pm)? /);
+  if (!m) return null;
+  return appointmentTimes.find(x => x.startsWith(m[1] + " "));
+}
+let bookings = [];
+try { bookings = JSON.parse(localStorage.getItem("voiceBookings")) || []; } catch (e) {}
+function nextToken() { return "V-" + String(bookings.length + 1).padStart(3, "0"); }
+function saveBooking(b) {
+  bookings.push(b);
+  try { localStorage.setItem("voiceBookings", JSON.stringify(bookings)); } catch (e) {}
+}
+function startBooking(text) {
+  const d = deptFromText(text);
+  state.booking = {};
+  if (d) { state.booking.dept = d; state.waitingFor = "book-name";
+    return { say: "Let's book an appointment in the " + d + " department. What is the patient's name?", listenAgain: true }; }
+  state.waitingFor = "book-dept";
+  return { say: "Sure, let's book an appointment. Which department, or what is the health problem?", listenAgain: true };
+}
+
+// ---------- departments, doctors, beds, facilities ----------
+function infoReply(text) {
+  const options = [];
+
+  for (const d of departments) {
+    options.push({ s: score(text, d.keywords.concat([d.name.toLowerCase() + " department"])) + (hasAny(text, d.keywords) ? 2 : 0),
+      r: () => ({ say: "The " + d.name + " department is for " + d.about + ". It is on the " + deptPlace(d) + ", " + d.timing + ". " + doctorLine(d.name),
+                  card: { urgency: 0, title: d.name + " department", dept: d, doctors: doctorLine(d.name), advice: ["For " + d.about + "."] } }) });
+  }
+  for (const doc of doctors) {
+    const parts = doc.name.replace("Dr. ", "").toLowerCase().split(" ");
+    const kws = [parts[0], parts.join(" "), "dr " + parts[0], "doctor " + parts[0]];
+    options.push({ s: score(text, kws) + (hasAny(text, kws) ? 2 : 0),
+      r: () => { const d = findDept(doc.dept);
+        return { say: doc.name + " works in the " + doc.dept + " department, " + deptPlace(d) + ". " +
+          (doc.available ? doc.name + " is available today, " + doc.timing + "." : doc.name + " is not available today. Please ask the reception for another doctor.") }; } });
+  }
+  for (const w of wards) {
+    options.push({ s: score(text, w.keywords.concat([w.name.toLowerCase()])) + (hasAny(text, w.keywords) ? 2 : 0),
+      r: () => ({ say: "The " + w.name + " is on the " + w.floor + ". It " +
+        (w.free === 0 ? "has no free beds right now" : "has " + w.free + " free " + (w.free === 1 ? "bed" : "beds") + " out of " + w.total) + "." + (w.note ? " " + w.note : "") }) });
+  }
+  options.push(
+    { s: score(text, ["bed", "free bed", "bed availability", "vacant"]),
+      r: () => ({ say: "Free beds now: " + listNames(wards.map(w => w.name + " " + w.free + " of " + w.total)) + "." }) },
+    { s: score(text, ["department", "all departments", "which departments", "services", "specialities", "specialties"]),
+      r: () => ({ say: "We have " + departments.length + " departments: " + listNames(departments.map(d => d.name)) + "." }) },
+    { s: score(text, ["doctors", "all doctors", "list of doctors", "specialist", "specialists"]),
+      r: () => ({ say: "Our doctors are " + listNames(doctors.map(d => d.name + " for " + d.dept)) + "." }) },
+    { s: score(text, ["available", "available today", "doctors today", "on duty", "who is available"]),
+      r: () => ({ say: "Doctors available today: " + listNames(doctors.filter(d => d.available).map(d => d.name + " for " + d.dept)) + "." }) },
+    { s: score(text, ["tip", "health tip", "advice", "healthy", "stay healthy"]),
+      r: () => ({ say: "Here is a health tip: " + tips[Math.floor(Math.random() * tips.length)] }) },
+    { s: score(text, ["time now", "current time", "time is it", "tell me the time"]),
+      r: () => ({ say: "The time now is " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + "." }) },
+    { s: score(text, ["help", "what can you do", "what can i ask", "options"]),
+      r: () => ({ say: "Tell me how you feel, for example: I have fever and headache, or my child has stomach pain. I will check for danger signs and guide you to the right doctor. You can also ask about diseases like dengue or diabetes, first aid for a burn or cut, booking an appointment, doctors available today, free beds, tests, the pharmacy and directions." }) }
+  );
+  for (const f of facilities) {
+    options.push({ s: score(text, f.keywords) + (f.important && hasAny(text, f.keywords) ? 2 : 0), r: () => ({ say: f.answer }) });
+  }
+
+  let top = null;
+  for (const o of options) if (o.s > 0 && (!top || o.s > top.s)) top = o;
+  return top ? top.r() : null;
+}
+
+
+// =====================================================================
+//  PART C - SCREEN, VOICE AND SPEECH
+// =====================================================================
 const chat = document.getElementById("chat");
+const guide = document.getElementById("guide");
 const statusText = document.getElementById("statusText");
+const yesno = document.getElementById("yesno");
+let lastInputWasVoice = false;
 
-function addMessage(text, who) {
+function addMessage(text, who, kind) {
   const div = document.createElement("div");
-  div.className = "msg " + who;
-  if (who === "bot") {
-    div.innerHTML = "<b>Assistant:</b> ";
-    div.appendChild(document.createTextNode(text));
-  } else {
-    div.textContent = text;
-  }
+  div.className = "msg " + who + (kind ? " " + kind : "");
+  div.textContent = text;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
 }
 
-function ask(question) {
-  question = question.trim();
-  if (!question) return;
-  addMessage(question, "user");
-  const answer = findAnswer(question);
-  addMessage(answer, "bot");
-  speak(answer);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
 }
 
-// =====================================================
-// 6. LISTEN (Speech to Text)
-// =====================================================
+// Draw the guidance card
+function showCard(c) {
+  guide.innerHTML = "";
+  guide.appendChild(el("div", "level u" + c.urgency, c.urgency === 3 ? "🚨 " + c.title : c.title));
+
+  if (c.symptoms) for (const s of c.symptoms) guide.appendChild(el("span", "tag", s));
+
+  if (c.token) guide.appendChild(el("div", "token", c.token));
+
+  if (c.dept) {
+    const place = el("div", "place");
+    const b = el("b", "", c.dept.name + " department");
+    place.appendChild(b);
+    place.appendChild(document.createElement("br"));
+    place.appendChild(document.createTextNode("📍 " + deptPlace(c.dept) + " • 🕘 " + c.dept.timing));
+    if (c.doctors) {
+      place.appendChild(document.createElement("br"));
+      place.appendChild(document.createTextNode("👩‍⚕️ " + c.doctors));
+    }
+    guide.appendChild(place);
+  }
+
+  if (c.advice && c.advice.length) {
+    const ul = el("ul");
+    for (const a of c.advice) ul.appendChild(el("li", "", a));
+    guide.appendChild(ul);
+  }
+
+  if (c.dept && c.urgency !== 3 && !c.token && c.dept.name !== "Emergency") {
+    const btn = el("button", "bookBtn", "📅 Book an appointment in " + c.dept.name);
+    btn.onclick = () => { resetState(); state.booking = { dept: c.dept.name }; state.waitingFor = "book-name";
+                          handleReply({ say: "Let's book in the " + c.dept.name + " department. What is the patient's name?", listenAgain: true }); };
+    guide.appendChild(btn);
+  }
+}
+
+// Alarm sound for emergencies (made by the browser, no sound file needed)
+function alarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < 3; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.value = 0.15;
+      o.start(ctx.currentTime + i * 0.35); o.stop(ctx.currentTime + i * 0.35 + 0.2);
+    }
+  } catch (e) {}
+}
+
+// Speak the answer
+function speak(text, then) {
+  if (!("speechSynthesis" in window)) { if (then) then(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices();
+  u.voice = voices.find(v => v.lang === "en-IN") || voices.find(v => v.lang.startsWith("en")) || null;
+  u.lang = "en-IN";
+  u.rate = 0.95;
+  u.onend = () => { if (then) then(); };
+  speechSynthesis.speak(u);
+}
+
+// Show and speak a reply
+function handleReply(r) {
+  const kind = r.card && r.card.urgency === 3 ? "danger" : (state.waitingFor === "followup" ? "question" : "");
+  addMessage(r.say, "bot", kind);
+  if (r.card) showCard(r.card);
+  if (r.alarm) alarm();
+  yesno.classList.toggle("show", state.waitingFor === "followup" || state.waitingFor === "book-offer");
+
+  const keepListening = r.listenAgain && lastInputWasVoice && recognizer;
+  speak(r.say, () => { if (keepListening) startListening(); });
+}
+
+function ask(question, byVoice) {
+  question = question.trim();
+  if (!question) return;
+  lastInputWasVoice = !!byVoice;
+  addMessage(question, "user");
+  handleReply(respond(question));
+}
+
+// ---------- Listening ----------
 const micBtn = document.getElementById("micBtn");
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognizer = null;
@@ -431,60 +980,54 @@ if (Recognition) {
   recognizer.lang = "en-IN";
   recognizer.interimResults = false;
   recognizer.maxAlternatives = 1;
-
-  recognizer.onstart = () => {
-    listening = true;
-    micBtn.classList.add("listening");
-    statusText.textContent = "Listening... please speak now";
-  };
-  recognizer.onresult = (event) => {
-    const heard = event.results[0][0].transcript;
+  recognizer.onstart = () => { listening = true; micBtn.classList.add("listening"); statusText.textContent = "Listening… please speak now"; };
+  recognizer.onresult = (e) => {
+    const heard = e.results[0][0].transcript;
     statusText.textContent = "You said: \u201C" + heard + "\u201D";
-    ask(heard);
+    ask(heard, true);
   };
-  recognizer.onerror = (event) => {
-    if (event.error === "not-allowed") statusText.textContent = "Microphone blocked. Allow it in the address bar.";
-    else if (event.error === "no-speech") statusText.textContent = "I didn't hear anything. Try again.";
-    else if (event.error === "network") statusText.textContent = "Voice needs internet. You can type instead.";
-    else statusText.textContent = "Error: " + event.error;
+  recognizer.onerror = (e) => {
+    if (e.error === "not-allowed") statusText.textContent = "Microphone blocked. Allow it from the icon in the address bar.";
+    else if (e.error === "no-speech") statusText.textContent = "I didn't hear anything. Press the microphone to try again.";
+    else if (e.error === "network") statusText.textContent = "Voice needs internet. You can type instead.";
+    else statusText.textContent = "Voice error: " + e.error;
   };
-  recognizer.onend = () => {
-    listening = false;
-    micBtn.classList.remove("listening");
-  };
+  recognizer.onend = () => { listening = false; micBtn.classList.remove("listening"); };
 } else {
-  statusText.textContent = "Voice input works in Google Chrome. You can type your question below.";
+  statusText.textContent = "Voice input works in Google Chrome. You can type below.";
 }
 
+function startListening() {
+  if (!recognizer || listening) return;
+  try { recognizer.start(); } catch (e) {}
+}
 micBtn.onclick = () => {
   if (!recognizer) return;
   speechSynthesis.cancel();
-  if (listening) recognizer.stop();
-  else recognizer.start();
+  if (listening) recognizer.stop(); else startListening();
 };
 
-// Typing
+// ---------- Typing, yes/no buttons and quick questions ----------
 const typeBox = document.getElementById("typeBox");
-document.getElementById("sendBtn").onclick = () => { ask(typeBox.value); typeBox.value = ""; };
-typeBox.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { ask(typeBox.value); typeBox.value = ""; }
-});
+document.getElementById("sendBtn").onclick = () => { ask(typeBox.value, false); typeBox.value = ""; };
+typeBox.addEventListener("keydown", e => { if (e.key === "Enter") { ask(typeBox.value, false); typeBox.value = ""; } });
+document.getElementById("yesBtn").onclick = () => ask("yes", false);
+document.getElementById("noBtn").onclick = () => ask("no", false);
 
-// Quick question chips
+const sampleQuestions = [
+  "I have fever and headache", "My child has stomach pain", "I have chest pain", "Toothache",
+  "What is dengue?", "First aid for a burn", "Book an appointment", "Doctors available today", "Help"
+];
 const chips = document.getElementById("chips");
 for (const q of sampleQuestions) {
-  const b = document.createElement("button");
-  b.className = "chip";
-  b.textContent = q;
-  b.onclick = () => ask(q);
+  const b = el("button", "chip", q);
+  b.onclick = () => ask(q, false);
   chips.appendChild(b);
 }
 
-// Load voices (Chrome loads them a moment later)
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
 
-// Welcome message
-addMessage("Hello! I am the CareWell Voice Assistant. Press the microphone and ask me about doctors, departments, free beds, timings or directions. Say help to hear everything I know.", "bot");
+addMessage("Hello! I am the CareWell Voice Assistant. Tell me how you are feeling, and I will guide you to the right doctor. You can also ask about diseases, first aid, appointments or directions.", "bot");
 </script>
 </body>
 </html>
