@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareWell Hospital – Voice Help Desk</title>
+<!--
+  GRADE 9 - AI VOICE HELP DESK (Smart Hospital theme)
+  ----------------------------------------------------
+  Visitors ASK a question by voice. The page:
+    1. listens     -> Speech Recognition turns speech into text
+    2. understands -> finds the best matching answer using keywords
+    3. replies     -> Speech Synthesis speaks the answer aloud
+
+  Use Google Chrome (or Edge). Voice input needs internet.
+  Students: add your own questions in the "knowledge" list below!
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #eef4f8;
+    color: #1e293b;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(135deg, #0f3d5c, #14806f);
+    color: white;
+    padding: 18px 5%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    background: white; color: #14806f;
+    width: 46px; height: 46px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 28px; font-weight: bold;
+  }
+  header h1 { font-size: 22px; }
+  header p { font-size: 12px; opacity: .8; letter-spacing: 1.5px; }
+
+  main {
+    flex: 1;
+    width: 94%; max-width: 760px;
+    margin: 20px auto;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  .chat {
+    background: white;
+    border-radius: 16px;
+    padding: 18px;
+    height: 46vh; min-height: 280px;
+    overflow-y: auto;
+    box-shadow: 0 4px 14px #0000000d;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg { max-width: 82%; padding: 11px 15px; border-radius: 14px; line-height: 1.45; font-size: 15px; }
+  .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
+  .bot  { align-self: flex-start; background: #f1f5f9; border-bottom-left-radius: 4px; }
+  .bot b { color: #0f766e; }
+
+  .mic-area { text-align: center; }
+  #micBtn {
+    width: 92px; height: 92px; border-radius: 50%;
+    border: none; cursor: pointer;
+    background: #14806f; color: white; font-size: 40px;
+    box-shadow: 0 6px 18px #14806f55;
+    transition: transform .15s;
+  }
+  #micBtn:hover { transform: scale(1.05); }
+  #micBtn.listening { background: #dc2626; animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 #dc262688; }
+    100% { box-shadow: 0 0 0 22px #dc262600; }
+  }
+  #statusText { margin-top: 10px; color: #64748b; font-size: 14px; min-height: 20px; }
+
+  .type-row { display: flex; gap: 8px; }
+  #typeBox {
+    flex: 1; padding: 12px 14px; font-size: 15px;
+    border: 1px solid #cbd5e1; border-radius: 10px;
+  }
+  .type-row button {
+    padding: 0 18px; border: none; border-radius: 10px;
+    background: #0f3d5c; color: white; font-size: 15px; cursor: pointer;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip {
+    background: white; border: 1px solid #cbd5e1; border-radius: 20px;
+    padding: 8px 14px; font-size: 13px; cursor: pointer; color: #334155;
+  }
+  .chip:hover { border-color: #14806f; color: #14806f; }
+
+  .emergency {
+    background: #fee2e2; color: #991b1b;
+    border-radius: 12px; padding: 12px; text-align: center; font-weight: bold;
+  }
+  footer { text-align: center; color: #94a3b8; font-size: 12px; padding: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✚</div>
+  <div>
+    <h1>CareWell Smart Hospital</h1>
+    <p>VOICE HELP DESK • ASK ME ANYTHING</p>
+  </div>
+</header>
+
+<main>
+  <div class="emergency">🚨 Emergency? Call <span style="font-size:18px">108</span> or go to the Emergency department, Ground Floor (open 24 × 7)</div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="mic-area">
+    <button id="micBtn" title="Press and speak">🎤</button>
+    <div id="statusText">Press the microphone and ask your question</div>
+  </div>
+
+  <div class="type-row">
+    <input id="typeBox" placeholder="Or type your question here..." autocomplete="off">
+    <button id="sendBtn">Ask</button>
+  </div>
+
+  <div class="chips" id="chips"></div>
+</main>
+
+<footer>CareWell Smart Hospital • Grade 9 AI Voice Assistant Project</footer>
+
+<script>
+// =====================================================
+// 1. HOSPITAL DATA  (same lists as the Grade 7 website)
+//    Change these and the assistant's answers change too!
+// =====================================================
+const hospital = {
+  name: "CareWell Smart Hospital",
+  address: "12 Health Street, Hyderabad",
+  phone: "040 1234 5600",
+  ambulance: "108",
+  open: "24 hours a day, 7 days a week"
+};
+
+const departments = [
+  { name: "Heart",     about: "heart checks and ECG",        floor: "First Floor",  room: "101",
+    timing: "9 AM to 5 PM",
+    keywords: ["heart", "cardiology", "cardiologist", "chest pain", "ecg", "bp", "blood pressure"] },
+  { name: "Children",  about: "doctors for kids",            floor: "First Floor",  room: "105",
+    timing: "9 AM to 5 PM",
+    keywords: ["child", "children", "kid", "kids", "baby", "paediatric", "pediatric", "pediatrician", "paediatrician"] },
+  { name: "Eye",       about: "eye tests and glasses",       floor: "Second Floor", room: "204",
+    timing: "9 AM to 1 PM",
+    keywords: ["eye", "eyes", "vision", "glasses", "spectacles", "ophthalmology", "eye doctor"] },
+  { name: "Bones",     about: "fractures and joint pain",    floor: "Second Floor", room: "201",
+    timing: "10 AM to 4 PM",
+    keywords: ["bone", "bones", "fracture", "joint", "joints", "knee", "back pain", "orthopaedic", "orthopedic", "ortho"] },
+  { name: "Dental",    about: "teeth and gums",              floor: "Second Floor", room: "210",
+    timing: "10 AM to 6 PM",
+    keywords: ["dental", "dentist", "teeth", "tooth", "toothache", "gums"] },
+  { name: "Emergency", about: "accidents and urgent care",   floor: "Ground Floor", room: "near the main entrance",
+    timing: "open 24 hours",
+    keywords: ["emergency", "accident", "urgent", "casualty", "injury", "injured", "bleeding"] }
+];
+
+const doctors = [
+  { name: "Dr. Meera Rao",    dept: "Heart",     available: true,  timing: "10 AM to 2 PM" },
+  { name: "Dr. Arjun Singh",  dept: "Heart",     available: false, timing: "2 PM to 5 PM" },
+  { name: "Dr. Priya Nair",   dept: "Children",  available: true,  timing: "9 AM to 1 PM" },
+  { name: "Dr. Kabir Shah",   dept: "Eye",       available: true,  timing: "9 AM to 1 PM" },
+  { name: "Dr. Fatima Ali",   dept: "Bones",     available: false, timing: "10 AM to 1 PM" },
+  { name: "Dr. Rohan Das",    dept: "Bones",     available: true,  timing: "1 PM to 4 PM" },
+  { name: "Dr. Sneha Iyer",   dept: "Dental",    available: true,  timing: "10 AM to 6 PM" },
+  { name: "Dr. Vikram Joshi", dept: "Emergency", available: true,  timing: "day shift, 8 AM to 8 PM" }
+];
+
+const wards = [
+  { name: "General ward",  total: 40, free: 12, floor: "Fourth Floor",
+    keywords: ["general ward", "general bed", "general beds", "admit", "admission"] },
+  { name: "Children ward", total: 20, free: 3,  floor: "First Floor",
+    keywords: ["children ward", "children's ward", "kids ward", "child ward", "children bed", "children beds"] },
+  { name: "ICU",           total: 10, free: 1,  floor: "Third Floor",
+    note: "ICU visiting is only from 5 PM to 6 PM, one person at a time.",
+    keywords: ["icu", "intensive care", "critical care", "icu bed", "icu beds", "ventilator"] },
+  { name: "Maternity ward", total: 15, free: 6,  floor: "Third Floor",
+    keywords: ["maternity", "pregnant", "pregnancy", "delivery", "labour", "labor", "new mother", "mother"] }
+];
+
+const tips = [
+  "Wash your hands for 20 seconds with soap.",
+  "Drink 6 to 8 glasses of water every day.",
+  "Sleep 9 to 11 hours a night if you are 6 to 13 years old.",
+  "Play or exercise for at least 60 minutes a day.",
+  "Eat fruit and vegetables of many colours.",
+  "Brush your teeth twice a day for 2 minutes.",
+  "Cover your mouth with your elbow when you cough."
+];
+
+const appointmentTimes = ["9 AM", "10 AM", "11 AM", "2 PM", "3 PM", "4 PM"];
+
+// Other hospital information (facilities, timings, directions)
+const facilities = [
+  { keywords: ["pharmacy", "medicine", "medicines", "medical shop", "chemist", "tablet", "tablets", "drugs"],
+    answer: "The Pharmacy is on the Ground Floor, to the right of the reception. It is open 24 hours." },
+  { keywords: ["visiting", "visit", "visitor", "visitors", "meet patient", "see patient"],
+    answer: "Visiting hours are 11 AM to 1 PM, and 5 PM to 7 PM. Only two visitors are allowed per patient at a time. ICU visiting is only from 5 PM to 6 PM." },
+  { keywords: ["opd", "out patient", "outpatient", "consultation", "timings", "working hours", "open", "closed", "sunday"],
+    answer: "The hospital is open 24 hours a day, 7 days a week. Doctor consultations, called OPD, are Monday to Saturday, 9 AM to 5 PM. On Sunday, only the Emergency department sees patients." },
+  { keywords: ["ambulance"], important: true,
+    answer: "For an ambulance, call 108. You can also call the hospital on 040 1234 5600." },
+  { keywords: ["blood test", "lab", "laboratory", "test", "tests", "sample", "report", "reports", "urine test", "sugar test"],
+    answer: "The Laboratory is on the Ground Floor, Room 12. Blood samples are collected from 7 AM to 11 AM. Most reports are ready the same evening at the reception." },
+  { keywords: ["x-ray", "xray", "x ray", "scan", "scans", "ct", "mri", "ultrasound", "radiology"],
+    answer: "X-ray, ultrasound and scans are in the Radiology Department, Basement, Room B2. It is open from 8 AM to 8 PM." },
+  { keywords: ["washroom", "toilet", "restroom", "bathroom"],
+    answer: "Washrooms are on every floor, next to the lifts." },
+  { keywords: ["canteen", "food", "cafeteria", "eat", "hungry", "coffee", "tea", "water"],
+    answer: "The canteen is on the Ground Floor, behind the reception. It is open from 7 AM to 10 PM. Drinking water is available on every floor." },
+  { keywords: ["lift", "elevator", "stairs"],
+    answer: "Lifts are in the middle of the building, opposite the reception. Stairs are on both sides." },
+  { keywords: ["wheelchair", "wheel chair", "stretcher"],
+    answer: "Wheelchairs and stretchers are free to use. Please ask at the main entrance or the reception." },
+  { keywords: ["parking", "car", "bike", "vehicle"],
+    answer: "Car parking is in the basement. Two-wheeler parking is on the left side of the main gate." },
+  { keywords: ["bill", "billing", "payment", "pay", "fees", "fee", "cost", "cash", "upi"],
+    answer: "The Billing Counter is on the Ground Floor, next to the pharmacy. You can pay by cash, card or UPI." },
+  { keywords: ["insurance", "health card", "cashless"],
+    answer: "For insurance and cashless treatment, please visit the Insurance Desk on the Ground Floor, Counter 3." },
+  { keywords: ["reception", "help desk", "enquiry", "inquiry", "information desk"],
+    answer: "The Reception is on the Ground Floor, at the main entrance. It is open 24 hours." },
+  { keywords: ["blood bank", "donate blood", "blood donation", "blood donor"], important: true,
+    answer: "The Blood Bank is on the First Floor, Room 110. It is open 24 hours." },
+  { keywords: ["vaccine", "vaccination", "injection", "immunisation", "immunization"],
+    answer: "Vaccinations are given in the Children department, First Floor, Room 105, from 9 AM to 1 PM on weekdays." },
+  { keywords: ["address", "location", "where is the hospital", "hospital located"],
+    answer: "CareWell Smart Hospital is at 12 Health Street, Hyderabad." },
+  { keywords: ["phone", "contact", "number", "call hospital", "helpline"],
+    answer: "You can call CareWell Hospital on 040 1234 5600. For an ambulance, call 108." },
+  { keywords: ["discharge"],
+    answer: "Discharge papers are given by the ward nurse after the doctor's visit. Please clear the bill at the Billing Counter on the Ground Floor first." },
+  { keywords: ["lost", "lost and found", "missing"],
+    answer: "Lost items are kept at the Security Desk at the main entrance." },
+  { keywords: ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "namaste"],
+    answer: "Hello! Welcome to CareWell Smart Hospital. How can I help you today?" },
+  { keywords: ["thank", "thanks", "thank you"],
+    answer: "You are welcome! Get well soon, and take care." },
+  { keywords: ["bye", "goodbye", "see you"],
+    answer: "Goodbye! Have a healthy day." },
+  { keywords: ["who are you", "your name", "what are you"],
+    answer: "I am the CareWell Voice Assistant. I know about our doctors, departments, beds, timings and directions." }
+];
+
+// Quick question buttons shown under the chat
+const sampleQuestions = [
+  "Which doctors are available today?", "Where is the heart department?",
+  "Free beds in ICU?", "Is Dr. Fatima available?", "Visiting hours?",
+  "How do I book an appointment?", "Where is the pharmacy?", "Give me a health tip"
+];
+
+// =====================================================
+// 2. BUILD THE ANSWERS FROM THE DATA
+//    Each answer: keywords the visitor might say + answer
+//    An answer can also be a function, so it is always up to date.
+// =====================================================
+const knowledge = [];
+
+function listNames(list) {           // ["A","B","C"] -> "A, B and C"
+  if (list.length <= 1) return list.join("");
+  return list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+}
+
+// One answer for every department
+for (const d of departments) {
+  knowledge.push({
+    keywords: d.keywords, important: true,
+    answer: () => {
+      const docs = doctors.filter(doc => doc.dept === d.name).map(doc =>
+        doc.name + (doc.available ? " (available today, " + doc.timing + ")" : " (not available today)"));
+      const where = d.room.startsWith("near") ? d.floor + ", " + d.room : d.floor + ", Room " + d.room;
+      return "The " + d.name + " department is for " + d.about + ". It is on the " + where +
+             ", " + d.timing + ". Doctors: " + listNames(docs) + ".";
+    }
+  });
+}
+
+// One answer for every doctor (say the first name or the full name)
+for (const doc of doctors) {
+  const parts = doc.name.replace("Dr. ", "").toLowerCase().split(" ");   // ["meera","rao"]
+  knowledge.push({
+    keywords: [parts[0], parts.join(" "), "dr " + parts[0], "doctor " + parts[0]], important: true,
+    answer: () => {
+      const d = departments.find(x => x.name === doc.dept);
+      return doc.name + " works in the " + doc.dept + " department, " + d.floor + ". " +
+        (doc.available ? doc.name + " is available today, " + doc.timing + "."
+                       : doc.name + " is not available today. Please ask the reception for another doctor.");
+    }
+  });
+}
+
+// One answer for every ward (free beds)
+for (const w of wards) {
+  knowledge.push({
+    keywords: w.keywords.concat([w.name.toLowerCase()]), important: true,
+    answer: () => {
+      const beds = w.free === 0 ? "has no free beds right now"
+                 : "has " + w.free + " free " + (w.free === 1 ? "bed" : "beds") + " out of " + w.total;
+      return "The " + w.name + " is on the " + w.floor + ". It " + beds + "." + (w.note ? " " + w.note : "");
+    }
+  });
+}
+
+// Lists and live answers
+knowledge.push(
+  { keywords: ["bed", "free bed", "bed availability", "vacant"],   // "beds" also matches "bed"
+    answer: () => "Free beds now: " + listNames(wards.map(w => w.name + " " + w.free + " of " + w.total)) + "." },
+
+  { keywords: ["department", "departments", "all departments", "which departments", "services"],
+    answer: () => "We have " + departments.length + " departments: " + listNames(departments.map(d => d.name)) +
+                  ". Ask me about any of them, for example: where is the Eye department?" },
+
+  { keywords: ["doctors", "all doctors", "list of doctors", "doctor list", "specialist", "specialists"],
+    answer: () => "Our doctors are " + listNames(doctors.map(d => d.name + " for " + d.dept)) + "." },
+
+  { keywords: ["available", "available today", "doctors today", "on duty", "who is available", "present today"],
+    answer: () => "Doctors available today: " +
+                  listNames(doctors.filter(d => d.available).map(d => d.name + " for " + d.dept)) + "." },
+
+  { keywords: ["appointment", "appointments", "book", "booking", "token", "slot", "slots"],
+    answer: () => "You can book an appointment on our website or at the reception. Time slots are " +
+                  listNames(appointmentTimes) + ". You will get a token number like C-001. Please come 15 minutes early and bring an ID card." },
+
+  { keywords: ["tip", "tips", "health tip", "advice", "healthy", "stay healthy"],
+    answer: () => "Here is a health tip: " + tips[Math.floor(Math.random() * tips.length)] },
+
+  { keywords: ["time now", "current time", "time is it", "tell me the time"],
+    answer: () => "The time now is " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + "." },
+
+  { keywords: ["help", "what can you do", "what can i ask", "options"],
+    answer: () => "You can ask me about departments, doctors and who is available today, free beds, booking an appointment, visiting hours, the pharmacy, lab tests, X-ray, canteen, washrooms, parking, billing, or ask for a health tip." }
+);
+
+// Facilities go last
+for (const f of facilities) knowledge.push(f);
+
+// =====================================================
+// 3. UNDERSTAND THE QUESTION (simple keyword AI)
+//    Each answer gets a score: +1 for every keyword found.
+//    Longer keywords count a little more. Highest score wins.
+//    important: true  gives an answer 2 extra points.
+// =====================================================
+function findAnswer(question) {
+  const text = " " + question.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ") + " ";
+  let best = null;
+  let bestScore = 0;
+
+  for (const item of knowledge) {
+    let score = 0;
+    for (const word of item.keywords) {
+      if (text.includes(" " + word + " ") || text.includes(" " + word + "s ")) {
+        score += 1 + word.length / 10;
+      }
+    }
+    if (score > 0 && item.important) score += 2;   // special places win over general words
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+
+  if (best) return typeof best.answer === "function" ? best.answer() : best.answer;
+  return "Sorry, I did not understand that. You can ask about doctors, departments, free beds, visiting hours, the pharmacy, lab tests or directions. Say help to hear everything I know.";
+}
+
+// =====================================================
+// 4. SPEAK THE ANSWER (Text to Speech)
+// =====================================================
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const voice = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices();
+  voice.voice = voices.find(v => v.lang === "en-IN") ||
+                voices.find(v => v.lang.startsWith("en")) || null;
+  voice.lang = "en-IN";
+  voice.rate = 0.95;
+  speechSynthesis.speak(voice);
+}
+
+// =====================================================
+// 5. CHAT WINDOW
+// =====================================================
+const chat = document.getElementById("chat");
+const statusText = document.getElementById("statusText");
+
+function addMessage(text, who) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  if (who === "bot") {
+    div.innerHTML = "<b>Assistant:</b> ";
+    div.appendChild(document.createTextNode(text));
+  } else {
+    div.textContent = text;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function ask(question) {
+  question = question.trim();
+  if (!question) return;
+  addMessage(question, "user");
+  const answer = findAnswer(question);
+  addMessage(answer, "bot");
+  speak(answer);
+}
+
+// =====================================================
+// 6. LISTEN (Speech to Text)
+// =====================================================
+const micBtn = document.getElementById("micBtn");
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizer = null;
+let listening = false;
+
+if (Recognition) {
+  recognizer = new Recognition();
+  recognizer.lang = "en-IN";
+  recognizer.interimResults = false;
+  recognizer.maxAlternatives = 1;
+
+  recognizer.onstart = () => {
+    listening = true;
+    micBtn.classList.add("listening");
+    statusText.textContent = "Listening... please speak now";
+  };
+  recognizer.onresult = (event) => {
+    const heard = event.results[0][0].transcript;
+    statusText.textContent = "You said: \u201C" + heard + "\u201D";
+    ask(heard);
+  };
+  recognizer.onerror = (event) => {
+    if (event.error === "not-allowed") statusText.textContent = "Microphone blocked. Allow it in the address bar.";
+    else if (event.error === "no-speech") statusText.textContent = "I didn't hear anything. Try again.";
+    else if (event.error === "network") statusText.textContent = "Voice needs internet. You can type instead.";
+    else statusText.textContent = "Error: " + event.error;
+  };
+  recognizer.onend = () => {
+    listening = false;
+    micBtn.classList.remove("listening");
+  };
+} else {
+  statusText.textContent = "Voice input works in Google Chrome. You can type your question below.";
+}
+
+micBtn.onclick = () => {
+  if (!recognizer) return;
+  speechSynthesis.cancel();
+  if (listening) recognizer.stop();
+  else recognizer.start();
+};
+
+// Typing
+const typeBox = document.getElementById("typeBox");
+document.getElementById("sendBtn").onclick = () => { ask(typeBox.value); typeBox.value = ""; };
+typeBox.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { ask(typeBox.value); typeBox.value = ""; }
+});
+
+// Quick question chips
+const chips = document.getElementById("chips");
+for (const q of sampleQuestions) {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = q;
+  b.onclick = () => ask(q);
+  chips.appendChild(b);
+}
+
+// Load voices (Chrome loads them a moment later)
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+
+// Welcome message
+addMessage("Hello! I am the CareWell Voice Assistant. Press the microphone and ask me about doctors, departments, free beds, timings or directions. Say help to hear everything I know.", "bot");
+</script>
+</body>
+</html>

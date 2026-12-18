@@ -1,5 +1,6 @@
 # CareWell Smart Hospital
 
-Grade 7 Smart Hospital website (HTML, CSS, JavaScript).
+Smart Hospital school projects (HTML, CSS, JavaScript).
 
-Live site: https://udaykumar093986.github.io/smart-hospital/
+- Website (Grade 7): https://udaykumar093986.github.io/smart-hospital/
+- Voice Help Desk (Grade 9): https://udaykumar093986.github.io/smart-hospital/voice.html  (open in Google Chrome)
