@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <!--
-  GRADE 7 - SMART HOSPITAL WEBSITE  (HTML + CSS + JavaScript, no hardware)
-  ------------------------------------------------------------------------
-  One file = one website. Open it in any browser (double-click it).
-    HTML  -> what is on the page   (inside <body>)
-    CSS   -> how it looks          (inside <style>)
-    JS    -> what it does          (inside <script>)
+  GRADE 7 - CAREWELL SMART HOSPITAL WEBSITE  (HTML + CSS + JavaScript, no hardware)
+  ---------------------------------------------------------------------------------
+  Three files work together (keep them in the same folder):
+    index.html  -> what is on the page   (HTML)
+    style.css   -> how it looks          (CSS)
+    script.js   -> what it does          (JavaScript)
+  Open index.html in any browser (double-click it).
+
+  RESPONSIVE DESIGN: the same page fits a phone, a tablet and a laptop.
+    1. <meta name="viewport">         tells phones to use their real width
+    2. CSS Grid auto-fit + minmax()   cards wrap into as many columns as fit
+    3. clamp()                        text size grows and shrinks with the screen
+    4. @media (max-width: ...)        different rules for small screens
+    5. Hamburger menu                 the menu folds into a button on phones
+    6. Table -> cards                 the bed table turns into cards on phones
+
   "CareWell Smart Hospital" is a made-up hospital for this project.
 -->
 <html lang="en">
@@ -14,321 +24,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CareWell Smart Hospital</title>
 
-<!-- ============================== CSS ============================== -->
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0e2f57; background: #f4f8fd; line-height: 1.5; }
-  a { color: #1d5fbf; }
-
-  /* Top bar with menu */
-  header { background: #0e3a6b; color: white; position: sticky; top: 0; z-index: 10; }
-  .bar { max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-  .logo { font-size: 20px; font-weight: bold; }
-  nav a { color: white; text-decoration: none; margin-left: 16px; font-size: 15px; }
-  nav a:hover { text-decoration: underline; }
-
-  section { max-width: 1100px; margin: 0 auto; padding: 36px 20px; }
-  h2 { font-size: 28px; margin: 0 0 16px; }
-
-  /* Welcome area */
-  .hero { background: #2f6db5; color: white; }
-  .hero section { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
-  .hero h1 { font-size: 38px; margin: 0 0 8px; }
-  #clock { font-size: 30px; font-weight: bold; }
-  .emergency { display: inline-block; background: #c0262d; color: white; padding: 12px 20px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 12px; }
-
-  /* Cards in a grid */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-  .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-  .dept { cursor: pointer; border: 2px solid transparent; font: inherit; color: inherit; text-align: left; width: 100%; }
-  .dept:hover, .dept.chosen { border-color: #1d5fbf; }
-  .dept b { font-size: 18px; display: block; }
-  .badge { display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 12px; margin-top: 8px; }
-  .yes { background: #e3f3ea; color: #14532d; }
-  .no  { background: #fde4e4; color: #8b1a1a; }
-
-  /* Form */
-  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  label { font-weight: bold; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
-  input, select { padding: 10px; font-size: 15px; border: 1px solid #8aa1bc; border-radius: 6px; }
-  .full { grid-column: 1 / -1; }
-  button { font-size: 16px; padding: 12px 18px; border: none; border-radius: 8px; background: #1d5fbf; color: white; cursor: pointer; }
-  button.small { font-size: 13px; padding: 6px 12px; }
-  button.grey { background: #33415c; }
-  #error { color: #8b1a1a; font-weight: bold; }
-  #ticket { display: none; border: 2px dashed #1d5fbf; }
-  #ticket .token { font-size: 44px; font-weight: bold; color: #1d5fbf; }
-
-  /* Beds table */
-  table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; }
-  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dce7f4; }
-  th { background: #0e3a6b; color: white; }
-  .free-ok { color: #14532d; font-weight: bold; }
-  .free-low { color: #8b1a1a; font-weight: bold; }
-
-  #tip { font-size: 20px; min-height: 60px; }
-  footer { background: #0e3a6b; color: white; text-align: center; padding: 18px; font-size: 14px; }
-
-  /* Phones: one column */
-  @media (max-width: 640px) {
-    form { grid-template-columns: 1fr; }
-    nav a { margin: 0 12px 0 0; }
-    .hero h1 { font-size: 28px; }
-  }
-</style>
+<!-- CSS: how the page looks, in its own file -->
+<link rel="stylesheet" href="style.css">
 </head>
 
 <!-- ============================== HTML ============================== -->
 <body>
+
 <header>
-  <div class="bar">
-    <div class="logo">CareWell Smart Hospital</div>
-    <nav>
+  <div class="wrap bar">
+    <a class="logo" href="#home"><span>✚</span> CareWell Hospital</a>
+    <button id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav id="menu">
       <a href="#departments">Departments</a>
       <a href="#doctors">Doctors</a>
       <a href="#book">Book</a>
       <a href="#beds">Beds</a>
-      <a href="#tips">Health tips</a>
+      <a href="#visit">Visit us</a>
+      <a href="#faq">FAQ</a>
+      <a class="voice" href="voice.html">🎤 Voice help</a>
     </nav>
   </div>
 </header>
 
-<div class="hero">
-  <section>
+<div class="hero" id="home">
+  <div class="wrap">
     <div>
       <h1>Caring for you, 24 hours a day</h1>
-      <p>Book a doctor, check free beds and get health tips – all online.</p>
-      <a class="emergency" href="tel:108">Emergency ambulance: 108</a>
+      <p>Find the right doctor, book an appointment, check free beds and get health tips – from your phone or computer.</p>
+      <div class="buttons">
+        <a class="btn white" href="#book">📅 Book appointment</a>
+        <a class="btn teal" href="voice.html">🎤 Talk to our voice assistant</a>
+        <a class="btn red" href="tel:108">🚑 Emergency: 108</a>
+      </div>
     </div>
-    <div class="card" style="color: #0e2f57; text-align: center; min-width: 220px">
+    <div class="clockBox">
       <div>Time now</div>
       <div id="clock">--:--</div>
-      <div id="openText">Open 24 × 7</div>
+      <div id="today"></div>
+      <div id="opdStatus">Checking…</div>
+      <div style="margin-top: 8px; font-size: 14px; opacity: .85">Emergency and pharmacy open 24 × 7</div>
     </div>
-  </section>
+  </div>
 </div>
 
-<section id="departments">
-  <h2>Departments</h2>
-  <p>Tap a department to see its doctors.</p>
-  <div class="grid" id="deptList"></div>
-</section>
-
-<section id="doctors">
-  <h2>Our doctors <button class="small grey" onclick="showDoctors('All')">Show all</button></h2>
-  <div class="grid" id="doctorList"></div>
-</section>
-
-<section id="book">
-  <h2>Book an appointment</h2>
-  <div class="card">
-    <form id="bookForm">
-      <label>Patient name <input id="pName" placeholder="e.g. Asha Kumar"></label>
-      <label>Age <input id="pAge" type="number" min="0" max="120"></label>
-      <label>Phone (10 digits) <input id="pPhone" placeholder="9876543210"></label>
-      <label>Department <select id="pDept"></select></label>
-      <label>Date <input id="pDate" type="date"></label>
-      <label>Time
-        <select id="pTime">
-          <option>09:00 AM</option><option>10:00 AM</option><option>11:00 AM</option>
-          <option>02:00 PM</option><option>03:00 PM</option><option>04:00 PM</option>
-        </select>
-      </label>
-      <div class="full" id="error"></div>
-      <div class="full"><button type="submit">Get my token</button></div>
-    </form>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b id="statDepts">0</b><span>Departments</span></div>
+    <div class="stat"><b id="statDocs">0</b><span>Doctors in today</span></div>
+    <div class="stat"><b id="statBeds">0</b><span>Free beds now</span></div>
+    <div class="stat"><b>24 × 7</b><span>Emergency care</span></div>
   </div>
-  <div class="card" id="ticket" style="margin-top: 16px">
-    <div>Your token number</div>
-    <div class="token" id="tokenNo">C-001</div>
-    <div id="ticketText"></div>
-  </div>
-  <h3>My appointments</h3>
-  <div id="myList">None yet</div>
-</section>
+</div>
 
-<section id="beds">
-  <h2>Live bed availability</h2>
-  <table>
-    <thead><tr><th>Ward</th><th>Total beds</th><th>Free beds</th><th>Staff actions</th></tr></thead>
-    <tbody id="bedTable"></tbody>
-  </table>
-</section>
-
-<section id="tips">
-  <h2>Health tip of the moment</h2>
-  <div class="card">
-    <p id="tip">Wash your hands for 20 seconds with soap.</p>
-    <button onclick="newTip()">Show another tip</button>
+<section id="departments" class="section">
+  <div class="wrap">
+    <h2>Departments</h2>
+    <p class="lead">Tap a department to see its doctors.</p>
+    <div class="grid" id="deptList"></div>
   </div>
 </section>
 
-<footer>CareWell Smart Hospital · a Grade 7 school project · made with HTML, CSS and JavaScript</footer>
+<section id="doctors" class="section" style="background: #eaf1fa">
+  <div class="wrap">
+    <h2>Our doctors</h2>
+    <p class="lead">Search by name or department.</p>
+    <div class="tools">
+      <input type="search" id="docSearch" placeholder="🔍 Search a doctor or department">
+      <select id="docDept"></select>
+      <label><input type="checkbox" id="onlyAvailable"> Available today only</label>
+    </div>
+    <div class="grid" id="doctorList"></div>
+  </div>
+</section>
 
-<!-- ============================== JavaScript ============================== -->
-<script>
-  // ---------- 1. DATA: lists the website uses ----------
-  const departments = [
-    { name: 'Heart',     about: 'Heart checks and ECG' },
-    { name: 'Children',  about: 'Doctors for kids' },
-    { name: 'Eye',       about: 'Eye tests and glasses' },
-    { name: 'Bones',     about: 'Fractures and joint pain' },
-    { name: 'Dental',    about: 'Teeth and gums' },
-    { name: 'Emergency', about: 'Accidents, open 24 × 7' }
-  ];
+<section id="book" class="section">
+  <div class="wrap">
+    <h2>Book an appointment</h2>
+    <p class="lead">Fill in the form to get your token number. Please come 15 minutes early.</p>
+    <div class="bookArea">
+      <div class="card">
+        <form id="bookForm" novalidate>
+          <label class="field">Patient name <input id="pName" placeholder="e.g. Asha Kumar" autocomplete="name"></label>
+          <label class="field">Age <input id="pAge" type="number" min="0" max="120" inputmode="numeric"></label>
+          <label class="field">Phone (10 digits) <input id="pPhone" placeholder="9876543210" inputmode="tel" maxlength="10"></label>
+          <label class="field">Department <select id="pDept"></select></label>
+          <label class="field">Date <input id="pDate" type="date"></label>
+          <label class="field">Time <select id="pTime"></select></label>
+          <div class="full" id="deptDoctors"></div>
+          <div class="full" id="error"></div>
+          <button class="btn blue full" type="submit">Get my token</button>
+        </form>
+      </div>
+      <div>
+        <div class="card" id="ticket">
+          <div>Your token number</div>
+          <div class="token" id="tokenNo">C-001</div>
+          <div id="ticketText"></div>
+        </div>
+        <div class="card" style="margin-top: 16px">
+          <h3 style="margin-bottom: 8px">My appointments</h3>
+          <div id="myList" class="empty">None yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  const doctors = [
-    { name: 'Dr. Meera Rao',   dept: 'Heart',     available: true  },
-    { name: 'Dr. Arjun Singh', dept: 'Heart',     available: false },
-    { name: 'Dr. Priya Nair',  dept: 'Children',  available: true  },
-    { name: 'Dr. Kabir Shah',  dept: 'Eye',       available: true  },
-    { name: 'Dr. Fatima Ali',  dept: 'Bones',     available: false },
-    { name: 'Dr. Rohan Das',   dept: 'Bones',     available: true  },
-    { name: 'Dr. Sneha Iyer',  dept: 'Dental',    available: true  },
-    { name: 'Dr. Vikram Joshi',dept: 'Emergency', available: true  }
-  ];
+<section id="beds" class="section" style="background: #eaf1fa">
+  <div class="wrap">
+    <h2>Live bed availability</h2>
+    <p class="lead">Staff can change the numbers with the + and − buttons.</p>
+    <table>
+      <thead><tr><th>Ward</th><th>Floor</th><th>Total beds</th><th>Free beds</th><th>Filled</th><th>Staff</th></tr></thead>
+      <tbody id="bedTable"></tbody>
+    </table>
+  </div>
+</section>
 
-  const wards = [
-    { name: 'General ward',  total: 40, free: 12 },
-    { name: 'Children ward', total: 20, free: 3  },
-    { name: 'ICU',           total: 10, free: 1  },
-    { name: 'Maternity',     total: 15, free: 6  }
-  ];
+<section id="visit" class="section">
+  <div class="wrap">
+    <h2>Visit us</h2>
+    <p class="lead">Facilities, timings and where to find everything.</p>
+    <div class="grid" id="facilityList"></div>
 
-  const tips = [
-    'Wash your hands for 20 seconds with soap.',
-    'Drink 6 to 8 glasses of water every day.',
-    'Sleep 9 to 11 hours a night if you are 6 to 13 years old.',
-    'Play or exercise for at least 60 minutes a day.',
-    'Eat fruit and vegetables of many colours.',
-    'Brush your teeth twice a day for 2 minutes.',
-    'Cover your mouth with your elbow when you cough.'
-  ];
+    <h3 style="margin: 30px 0 12px">Floor guide</h3>
+    <div class="floors" id="floorList"></div>
+  </div>
+</section>
 
-  // ---------- 2. CLOCK: update every second ----------
-  function updateClock() {
-    const now = new Date();
-    document.getElementById('clock').textContent = now.toLocaleTimeString();
-  }
-  updateClock();
-  setInterval(updateClock, 1000);
+<section id="faq" class="section" style="background: #eaf1fa">
+  <div class="wrap twoCol">
+    <div>
+      <h2>Questions people ask</h2>
+      <p class="lead">Tap a question to see the answer.</p>
+      <div id="faqList"></div>
+    </div>
+    <div>
+      <h2>Health tip</h2>
+      <p class="lead">A small habit for a healthy life.</p>
+      <div class="card">
+        <p id="tip">Wash your hands for 20 seconds with soap.</p>
+        <button class="btn grey small" id="tipBtn">Show another tip</button>
+      </div>
+      <div class="card" style="margin-top: 16px">
+        <h3>Contact</h3>
+        <p style="margin: 8px 0 0">📍 12 Health Street, Hyderabad<br>
+           📞 <a href="tel:04012345600">040 1234 5600</a><br>
+           🚑 Ambulance: <a href="tel:108">108</a></p>
+      </div>
+    </div>
+  </div>
+</section>
 
-  // ---------- 3. DEPARTMENTS: make a card for each one ----------
-  const deptList = document.getElementById('deptList');
-  const deptSelect = document.getElementById('pDept');
-  for (const d of departments) {
-    const card = document.createElement('button');
-    card.className = 'card dept';
-    card.innerHTML = '<b>' + d.name + '</b>' + d.about;
-    card.onclick = function () { showDoctors(d.name); };
-    deptList.appendChild(card);
+<footer>
+  <div class="wrap">
+    <div>✚ CareWell Smart Hospital · a Grade 7 school project · HTML, CSS and JavaScript</div>
+    <div><a href="#home">Back to top</a> · <a href="voice.html">Voice help desk</a></div>
+  </div>
+</footer>
 
-    const option = document.createElement('option');   // also fill the form's list
-    option.textContent = d.name;
-    deptSelect.appendChild(option);
-  }
+<button id="topBtn" aria-label="Back to top">↑</button>
 
-  // ---------- 4. DOCTORS: show all, or one department ----------
-  function showDoctors(deptName) {
-    const list = document.getElementById('doctorList');
-    list.innerHTML = '';
-    for (const doc of doctors) {
-      if (deptName === 'All' || doc.dept === deptName) {
-        const badge = doc.available
-          ? '<span class="badge yes">Available today</span>'
-          : '<span class="badge no">Not available today</span>';
-        list.innerHTML += '<div class="card"><b>' + doc.name + '</b><br>' + doc.dept + '<br>' + badge + '</div>';
-      }
-    }
-    // highlight the chosen department card
-    for (const card of deptList.children) {
-      card.classList.toggle('chosen', card.textContent.startsWith(deptName));
-    }
-  }
-  showDoctors('All');
-
-  // ---------- 5. BOOKING FORM: check, then give a token ----------
-  let appointments = [];
-  try { appointments = JSON.parse(localStorage.getItem('appointments')) || []; } catch (e) {}
-  let nextToken = appointments.length + 1;
-
-  document.getElementById('pDate').min = new Date().toISOString().slice(0, 10);  // no past dates
-
-  document.getElementById('bookForm').onsubmit = function (event) {
-    event.preventDefault();                       // don't reload the page
-    const name  = document.getElementById('pName').value.trim();
-    const age   = Number(document.getElementById('pAge').value);
-    const phone = document.getElementById('pPhone').value.trim();
-    const dept  = document.getElementById('pDept').value;
-    const date  = document.getElementById('pDate').value;
-    const time  = document.getElementById('pTime').value;
-    const error = document.getElementById('error');
-
-    // Check every box
-    if (name.length < 2)                 { error.textContent = 'Please type the patient name.'; return; }
-    if (!(age >= 0 && age <= 120) || document.getElementById('pAge').value === '')
-                                         { error.textContent = 'Please type an age from 0 to 120.'; return; }
-    if (!/^[0-9]{10}$/.test(phone))      { error.textContent = 'The phone number must be exactly 10 digits.'; return; }
-    if (date === '')                     { error.textContent = 'Please choose a date.'; return; }
-    error.textContent = '';
-
-    // Make a token like C-007
-    const token = 'C-' + String(nextToken).padStart(3, '0');
-    nextToken++;
-
-    document.getElementById('tokenNo').textContent = token;
-    document.getElementById('ticketText').textContent =
-      name + ' · ' + dept + ' · ' + date + ' at ' + time + '. Please come 15 minutes early.';
-    document.getElementById('ticket').style.display = 'block';
-
-    appointments.push({ token: token, name: name, dept: dept, date: date, time: time });
-    saveAppointments();
-    this.reset();
-  };
-
-  function saveAppointments() {
-    try { localStorage.setItem('appointments', JSON.stringify(appointments)); } catch (e) {}
-    showAppointments();
-  }
-
-  function showAppointments() {
-    const box = document.getElementById('myList');
-    if (appointments.length === 0) { box.textContent = 'None yet'; return; }
-    box.innerHTML = '';
-    appointments.forEach(function (a, index) {
-      box.innerHTML += '<div class="card" style="margin-bottom: 8px"><b>' + a.token + '</b> · ' + a.name +
-        ' · ' + a.dept + ' · ' + a.date + ' ' + a.time +
-        ' <button class="small grey" onclick="cancelAppointment(' + index + ')">Cancel</button></div>';
-    });
-  }
-
-  function cancelAppointment(index) {
-    appointments.splice(index, 1);               // remove 1 item at this place
-    saveAppointments();
-  }
-  showAppointments();
-
-  // ---------- 6. BEDS: table that staff can update ----------
-  function showBeds() {
-    const table = document.getElementById('bedTable');
-    table.innerHTML = '';
-    wards.forEach(function (w, i) {
-      const cls = w.free <= 2 ? 'free-low' : 'free-ok';      // red when 2 or fewer
-      table.innerHTML += '<tr><td>' + w.name + '</td><td>' + w.total + '</td>' +
-        '<td class="' + cls + '">' + w.free + '</td>' +
-        '<td><button class="small" onclick="admit(' + i + ')">Admit</button> ' +
-        '<button class="small grey" onclick="discharge(' + i + ')">Discharge</button></td></tr>';
-    });
-  }
-  function admit(i)     { if (wards[i].free > 0) wards[i].free--;               showBeds(); }
-  function discharge(i) { if (wards[i].free < wards[i].total) wards[i].free++; showBeds(); }
-  showBeds();
-
-  // ---------- 7. HEALTH TIPS: pick one at random ----------
-  function newTip() {
-    const n = Math.floor(Math.random() * tips.length);     // 0 .. tips.length-1
-    document.getElementById('tip').textContent = tips[n];
-  }
-</script>
+<!-- JavaScript: what the page does, in its own file -->
+<script src="script.js"></script>
 </body>
 </html>
