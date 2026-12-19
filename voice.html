@@ -81,6 +81,24 @@
   .try { margin-top: 18px; font-size: 13px; color: #475569; line-height: 1.7; }
   .try b { color: #0f3d5c; }
   footer { text-align: center; color: #64748b; font-size: 12px; padding: 10px 4% 22px; line-height: 1.6; }
+
+  /* AI settings */
+  .aiBtn { margin-left: auto; background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.4);
+           border-radius: 20px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .aiBtn .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; margin-right: 6px; }
+  .aiBtn.on .dot { background: #4ade80; }
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .overlay.show { display: flex; }
+  .settings { background: white; border-radius: 16px; padding: 22px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+  .settings h2 { font-size: 20px; margin-bottom: 6px; }
+  .settings label { display: block; font-weight: 600; font-size: 14px; margin-top: 14px; }
+  .settings input, .settings select { width: 100%; padding: 10px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 6px; }
+  .settings .note { font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.45; }
+  .settings .warn { background: #fef3c7; color: #78350f; border-radius: 8px; padding: 10px; font-size: 13px; margin-top: 14px; line-height: 1.45; }
+  .settings .row { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .settings .row button { flex: 1; padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  #aiTestResult { margin-top: 10px; font-size: 14px; min-height: 18px; }
+  .source { font-size: 11px; color: #64748b; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -91,7 +109,49 @@
     <h1>CareWell Smart Hospital</h1>
     <p>AI VOICE HELP DESK • TELL ME HOW YOU FEEL</p>
   </div>
+  <button class="aiBtn" id="aiBtn"><span class="dot"></span><span id="aiLabel">Basic mode</span> ⚙️</button>
 </header>
+
+<!-- AI settings box: the Gemini key is typed here and kept ONLY in this browser -->
+<div class="overlay" id="aiOverlay">
+  <div class="settings">
+    <h2>⚙️ AI settings (Google Gemini)</h2>
+    <p class="note">With a Gemini key the assistant understands any question in natural language and can reply in Hindi or Telugu.
+      Without a key it uses its built-in rules (Basic mode). Danger signs are always checked by the built-in rules first.</p>
+
+    <label>Gemini API key
+      <input id="aiKey" type="password" placeholder="Paste your key here" autocomplete="off">
+    </label>
+    <p class="note">Get a key at aistudio.google.com → Get API key.</p>
+
+    <label>Model
+      <input id="aiModel" list="modelList" value="gemini-3.5-flash-lite">
+      <datalist id="modelList">
+        <option value="gemini-3.5-flash-lite">fastest and lowest cost</option>
+        <option value="gemini-3.8-flash">smarter, a little slower</option>
+      </datalist>
+    </label>
+
+    <label>Language
+      <select id="aiLang">
+        <option value="en-IN">English</option>
+        <option value="hi-IN">हिन्दी – Hindi (needs Gemini)</option>
+        <option value="te-IN">తెలుగు – Telugu (needs Gemini)</option>
+      </select>
+    </label>
+
+    <div class="warn">🔒 The key is saved only in this browser on this device. Never type it into the code, a chat or GitHub –
+      anyone who sees it can use your Google account's quota.</div>
+
+    <div class="row">
+      <button id="aiSave" style="background:#14806f;color:white">Save</button>
+      <button id="aiTest" style="background:#0f3d5c;color:white">Test</button>
+      <button id="aiRemove" style="background:#e2e8f0">Remove key</button>
+      <button id="aiClose" style="background:#e2e8f0">Close</button>
+    </div>
+    <div id="aiTestResult"></div>
+  </div>
+</div>
 <div class="emergency-bar">🚨 Emergency? Call 108 or go to the Emergency department, Ground Floor (open 24 × 7)</div>
 
 <div class="layout">
@@ -942,8 +1002,9 @@ function speak(text, then) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices();
-  u.voice = voices.find(v => v.lang === "en-IN") || voices.find(v => v.lang.startsWith("en")) || null;
-  u.lang = "en-IN";
+  const lang = ai.lang;                                   // en-IN, hi-IN or te-IN
+  u.voice = voices.find(v => v.lang === lang) || voices.find(v => v.lang.startsWith(lang.slice(0, 2))) || null;
+  u.lang = lang;
   u.rate = 0.95;
   u.onend = () => { if (then) then(); };
   speechSynthesis.speak(u);
@@ -951,23 +1012,252 @@ function speak(text, then) {
 
 // Show and speak a reply
 function handleReply(r) {
-  const kind = r.card && r.card.urgency === 3 ? "danger" : (state.waitingFor === "followup" ? "question" : "");
+  const kind = r.card && r.card.urgency === 3 ? "danger" : (state.waitingFor === "followup" || r.question ? "question" : "");
   addMessage(r.say, "bot", kind);
+  if (r.source) chat.lastChild.appendChild(el("div", "source", r.source));
   if (r.card) showCard(r.card);
   if (r.alarm) alarm();
-  yesno.classList.toggle("show", state.waitingFor === "followup" || state.waitingFor === "book-offer");
+  yesno.classList.toggle("show", state.waitingFor === "followup" || state.waitingFor === "book-offer" || !!r.yesNo);
+  chatHistory.push({ role: "model", parts: [{ text: r.say }] });
 
   const keepListening = r.listenAgain && lastInputWasVoice && recognizer;
   speak(r.say, () => { if (keepListening) startListening(); });
 }
 
-function ask(question, byVoice) {
+let busy = false;
+async function ask(question, byVoice) {
   question = question.trim();
-  if (!question) return;
+  if (!question || busy) return;
   lastInputWasVoice = !!byVoice;
   addMessage(question, "user");
-  handleReply(respond(question));
+  chatHistory.push({ role: "user", parts: [{ text: question }] });
+  busy = true;
+  statusText.textContent = ai.key ? "Thinking…" : statusText.textContent;
+  try { handleReply(await think(question)); }
+  finally {
+    busy = false;
+    if (statusText.textContent === "Thinking…") statusText.textContent = "Press the microphone to speak, or type below.";
+  }
 }
+
+// =====================================================================
+//  PART D - GOOGLE GEMINI AI
+//  The built-in rules handle danger signs, self-harm and booking steps.
+//  Every other question goes to Gemini with the hospital's data and safety rules.
+//  If Gemini fails, the built-in assistant answers instead.
+// =====================================================================
+const chatHistory = [];                       // the conversation, sent to Gemini for context
+const ai = { key: "", model: "gemini-3.5-flash-lite", lang: "en-IN" };
+try {
+  ai.key = localStorage.getItem("geminiKey") || "";
+  ai.model = localStorage.getItem("geminiModel") || ai.model;
+  ai.lang = localStorage.getItem("assistantLang") || ai.lang;
+} catch (e) {}
+
+const LANGUAGE_NAMES = { "en-IN": "simple English", "hi-IN": "simple Hindi (Devanagari script)", "te-IN": "simple Telugu (Telugu script)" };
+
+async function think(question) {
+  const text = clean(question);
+  // 1. Safety first: danger signs, self-harm, repeat/cancel and booking steps use the built-in rules
+  const builtInFirst =
+    !ai.key || state.waitingFor ||
+    hasAny(text, selfHarmWords) ||
+    redFlags.some(f => hasAny(text, f.keywords)) ||
+    hasAny(text, ["repeat", "say again", "cancel", "start again", "start over"]);
+  if (builtInFirst) return respond(question);
+
+  // 2. Ask Gemini
+  try {
+    const r = await askGemini();
+    setAiStatus(true);
+    return r;
+  } catch (err) {
+    console.log("Gemini error:", err);
+    setAiStatus(false, err.message);
+    const r = respond(question);
+    r.source = "Basic mode answer (Gemini not reachable: " + err.message + ")";
+    return r;
+  }
+}
+
+// The instructions and hospital data Gemini gets with every question
+function systemPrompt() {
+  const data = {
+    hospital,
+    departments: departments.map(d => ({ name: d.name, for: d.about, place: deptPlace(d), timing: d.timing })),
+    doctors: doctors.map(d => ({ name: d.name, department: d.dept, availableToday: d.available, timing: d.timing })),
+    wards: wards.map(w => ({ name: w.name, floor: w.floor, totalBeds: w.total, freeBeds: w.free, note: w.note || "" })),
+    appointmentTimes,
+    facilities: facilities.filter(f => f.answer.length > 40).map(f => f.answer),
+    today: new Date().toDateString()
+  };
+  return `You are the voice help desk of CareWell Smart Hospital, a made-up hospital in a school project in India.
+Patients and visitors speak to you. Your reply is read aloud.
+
+RULES
+1. Use ONLY the hospital data below for departments, rooms, timings, doctors, beds and facilities. Never invent a doctor, room or number.
+2. When someone describes symptoms, guide them: how urgent it is and which department and doctor to see, plus 2-3 safe self-care tips (rest, fluids, hygiene).
+3. If anything could be serious (chest pain, breathing trouble, stroke signs, fits, heavy bleeding, injury to head, poisoning, high fever in a baby, pregnancy bleeding, severe pain), set urgency 3 and tell them to go to the Emergency department now or call 108.
+4. If you need one fact to judge urgency, ask ONE short yes/no question (expectsReply true). Do not ask more than one question at a time.
+5. NEVER diagnose. You may say "this needs a doctor's check". NEVER name a medicine, tablet, syrup or dose, even if asked; say only a doctor can decide.
+6. If the person mentions self-harm or wanting to die, be kind, tell them to talk to someone now, go to Emergency, or call Tele-MANAS 14416.
+7. If they want an appointment, set action "book" and the department, and end "say" by asking for the patient's name.
+8. For questions not about health or the hospital, answer in one short sentence and offer hospital help.
+9. "say" must be under 70 words, plain text, no lists, no markdown, no emojis, in ${LANGUAGE_NAMES[ai.lang]}.
+10. "department" must be exactly one of the department names in the data, or "" if none.
+11. urgency: 0 = information only, 1 = book an appointment, 2 = see a doctor today, 3 = emergency now.
+
+HOSPITAL DATA (JSON)
+${JSON.stringify(data)}
+
+Reply ONLY with JSON: {"say": string, "urgency": 0-3, "department": string, "advice": [up to 4 short strings in the same language], "expectsReply": boolean, "action": "none" or "book"}`;
+}
+
+const replySchema = {
+  type: "OBJECT",
+  properties: {
+    say: { type: "STRING" },
+    urgency: { type: "INTEGER" },
+    department: { type: "STRING" },
+    advice: { type: "ARRAY", items: { type: "STRING" } },
+    expectsReply: { type: "BOOLEAN" },
+    action: { type: "STRING", enum: ["none", "book"] }
+  },
+  required: ["say", "urgency", "department", "advice", "expectsReply", "action"]
+};
+
+async function callGemini(contents, useSchema) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(ai.model) + ":generateContent";
+  const generationConfig = { responseMimeType: "application/json", maxOutputTokens: 800 };
+  if (useSchema) generationConfig.responseSchema = replySchema;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": ai.key },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt() }] }, contents, generationConfig })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data.error && data.error.message) || ("HTTP " + res.status);
+    const e = new Error(res.status === 400 && /key/i.test(msg) ? "the API key is not valid" :
+                        res.status === 429 ? "the usage limit was reached, try again later" :
+                        res.status === 404 ? "model '" + ai.model + "' was not found" : msg.slice(0, 120));
+    e.status = res.status;
+    throw e;
+  }
+  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+  const text = parts.filter(p => !p.thought).map(p => p.text || "").join("");
+  if (!text) throw new Error("Gemini gave an empty answer");
+  return text;
+}
+
+async function askGemini() {
+  // send the last 12 turns; Gemini needs the conversation to start with the user
+  let contents = chatHistory.slice(-12);
+  while (contents.length && contents[0].role !== "user") contents = contents.slice(1);
+
+  let text;
+  try { text = await callGemini(contents, true); }
+  catch (e) { if (e.status === 400 && !/key/.test(e.message)) text = await callGemini(contents, false); else throw e; }
+
+  let g;
+  try { g = JSON.parse(text.replace(/^```(json)?/i, "").replace(/```$/, "").trim()); }
+  catch (e) { g = { say: text.trim(), urgency: 0, department: "", advice: [], expectsReply: false, action: "none" }; }
+
+  return geminiToReply(g);
+}
+
+// Check Gemini's answer and turn it into the same reply shape the built-in rules use
+function geminiToReply(g) {
+  let say = String(g.say || "").trim().slice(0, 600) || "Sorry, please say that again.";
+  const urgency = [0, 1, 2, 3].includes(Number(g.urgency)) ? Number(g.urgency) : 0;
+  const dept = departments.find(d => d.name.toLowerCase() === String(g.department || "").toLowerCase()) || null;
+  let advice = Array.isArray(g.advice) ? g.advice.map(String).slice(0, 4) : [];
+
+  // Safety net: never pass on a medicine dose, even if the AI made a mistake
+  const dose = /\b\d+(\.\d+)?\s?(mg|mcg|ml|g)\b|\b\d+\s?(tablet|tablets|capsule|capsules|spoon|spoons)\b/i;
+  if (dose.test(say) || advice.some(a => dose.test(a))) {
+    say = "I cannot suggest medicines or doses. Only a doctor can decide the right medicine for you. Please see the doctor.";
+    advice = advice.filter(a => !dose.test(a));
+  }
+
+  const reply = { say, listenAgain: !!g.expectsReply, question: !!g.expectsReply, source: "Answered by Gemini AI" };
+
+  if (urgency === 3) {
+    const e = findDept("Emergency");
+    reply.card = { urgency: 3, title: URGENCY[3].label, dept: e, doctors: doctorLine("Emergency"),
+                   advice: advice.concat(["Go to the Emergency department now – Ground Floor, main entrance.", "Cannot come? Call 108."]) };
+    reply.alarm = true;
+  } else if (urgency > 0 || dept) {
+    const d = dept || findDept("General Medicine");
+    reply.card = { urgency, title: urgency ? URGENCY[urgency].label : d.name + " department", dept: d,
+                   doctors: doctorLine(d.name), advice: urgency ? advice.concat([NOT_DIAGNOSIS]) : advice };
+  } else if (advice.length) {
+    reply.card = { urgency: 0, title: "Information", dept: null, doctors: "", advice };
+  }
+
+  // Hand booking over to the built-in booking steps (name -> time -> token)
+  if (g.action === "book") {
+    resetState();
+    state.booking = dept ? { dept: dept.name } : {};
+    state.waitingFor = dept ? "book-name" : "book-dept";
+    reply.listenAgain = true;
+  }
+  return reply;
+}
+
+// ---------- AI settings box ----------
+const aiOverlay = document.getElementById("aiOverlay");
+function setAiStatus(ok, why) {
+  const btn = document.getElementById("aiBtn");
+  btn.classList.toggle("on", !!ai.key && ok !== false);
+  document.getElementById("aiLabel").textContent = !ai.key ? "Basic mode" : (ok === false ? "Gemini error" : "Gemini AI on");
+  btn.title = why || "";
+}
+document.getElementById("aiBtn").onclick = () => {
+  document.getElementById("aiKey").value = ai.key;
+  document.getElementById("aiModel").value = ai.model;
+  document.getElementById("aiLang").value = ai.lang;
+  document.getElementById("aiTestResult").textContent = "";
+  aiOverlay.classList.add("show");
+};
+document.getElementById("aiClose").onclick = () => aiOverlay.classList.remove("show");
+function saveAiSettings() {
+  ai.key = document.getElementById("aiKey").value.trim();
+  ai.model = document.getElementById("aiModel").value.trim() || "gemini-3.5-flash-lite";
+  ai.lang = document.getElementById("aiLang").value;
+  if (ai.lang !== "en-IN" && !ai.key) { ai.lang = "en-IN"; document.getElementById("aiLang").value = "en-IN"; }
+  try {
+    if (ai.key) localStorage.setItem("geminiKey", ai.key); else localStorage.removeItem("geminiKey");
+    localStorage.setItem("geminiModel", ai.model);
+    localStorage.setItem("assistantLang", ai.lang);
+  } catch (e) {}
+  if (recognizer) recognizer.lang = ai.lang;
+  setAiStatus(true);
+}
+document.getElementById("aiSave").onclick = () => {
+  saveAiSettings();
+  document.getElementById("aiTestResult").textContent = ai.key ? "✅ Saved. Press Test to check the key." : "Saved. No key: Basic mode.";
+};
+document.getElementById("aiRemove").onclick = () => {
+  document.getElementById("aiKey").value = "";
+  saveAiSettings();
+  document.getElementById("aiTestResult").textContent = "Key removed from this browser. Basic mode is on.";
+};
+document.getElementById("aiTest").onclick = async () => {
+  saveAiSettings();
+  const out = document.getElementById("aiTestResult");
+  if (!ai.key) { out.textContent = "Paste a key first."; return; }
+  out.textContent = "Testing…";
+  try {
+    const t = await callGemini([{ role: "user", parts: [{ text: "Say hello in one short sentence." }] }], true);
+    out.textContent = "✅ Gemini is working (" + ai.model + ").";
+    setAiStatus(true);
+  } catch (e) {
+    out.textContent = "❌ " + e.message;
+    setAiStatus(false, e.message);
+  }
+};
+setAiStatus(true);
 
 // ---------- Listening ----------
 const micBtn = document.getElementById("micBtn");
@@ -977,7 +1267,7 @@ let listening = false;
 
 if (Recognition) {
   recognizer = new Recognition();
-  recognizer.lang = "en-IN";
+  recognizer.lang = ai.lang;
   recognizer.interimResults = false;
   recognizer.maxAlternatives = 1;
   recognizer.onstart = () => { listening = true; micBtn.classList.add("listening"); statusText.textContent = "Listening… please speak now"; };
@@ -1027,7 +1317,7 @@ for (const q of sampleQuestions) {
 
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
 
-addMessage("Hello! I am the CareWell Voice Assistant. Tell me how you are feeling, and I will guide you to the right doctor. You can also ask about diseases, first aid, appointments or directions.", "bot");
+addMessage(ai.key ? "Hello! I am the CareWell Voice Assistant, powered by Gemini AI. Tell me how you are feeling, in your own words, and I will guide you to the right doctor." : "Hello! I am the CareWell Voice Assistant. Tell me how you are feeling, and I will guide you to the right doctor. You can also ask about diseases, first aid, appointments or directions.", "bot");
 </script>
 </body>
 </html>
