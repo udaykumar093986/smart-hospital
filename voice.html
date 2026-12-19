@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>CareWell Hospital – AI Voice Help Desk</title>
+<meta name="theme-color" content="#0f3d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CareWell Voice">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <!--
   GRADE 9 - AI VOICE HELP DESK (Smart Hospital theme)
   ----------------------------------------------------
@@ -35,6 +42,8 @@
 
   .layout { width: 95%; max-width: 1150px; margin: 18px auto; display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
   @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .layout > * { min-width: 0; }          /* let the panels shrink to the screen width */
+  .msg { overflow-wrap: anywhere; }
 
   .panel { background: white; border-radius: 16px; box-shadow: 0 4px 14px #0000000d; padding: 16px; }
   .chat { height: 52vh; min-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; }
@@ -49,7 +58,7 @@
             background: #14806f; color: white; font-size: 32px; box-shadow: 0 6px 18px #14806f55; }
   #micBtn.listening { background: #dc2626; animation: pulse 1s infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 #dc262688; } 100% { box-shadow: 0 0 0 20px #dc262600; } }
-  #typeBox { flex: 1; padding: 12px 14px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 10px; min-width: 0; }
+  #typeBox { flex: 1; padding: 12px 14px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; min-width: 0; }
   #sendBtn { padding: 12px 16px; border: none; border-radius: 10px; background: #0f3d5c; color: white; font-size: 15px; cursor: pointer; }
   .yesno { display: none; gap: 8px; margin-top: 10px; }
   .yesno.show { display: flex; }
@@ -83,8 +92,10 @@
   footer { text-align: center; color: #64748b; font-size: 12px; padding: 10px 4% 22px; line-height: 1.6; }
 
   /* AI settings */
-  .aiBtn { margin-left: auto; background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.4);
+  .muteBtn:first-of-type { margin-left: auto; }
+  .aiBtn { display: none; background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.4);
            border-radius: 20px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  body.staff .aiBtn { display: inline-block; }
   .aiBtn .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; margin-right: 6px; }
   .aiBtn.on .dot { background: #4ade80; }
   .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
@@ -99,6 +110,35 @@
   .settings .row button { flex: 1; padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
   #aiTestResult { margin-top: 10px; font-size: 14px; min-height: 18px; }
   .source { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+  /* ---------- All devices ---------- */
+  body { padding-bottom: env(safe-area-inset-bottom); -webkit-text-size-adjust: 100%; }
+  header { padding-left: max(4%, env(safe-area-inset-left)); padding-right: max(4%, env(safe-area-inset-right)); }
+  .chat { height: clamp(300px, 52vh, 560px); }
+  .msgTools { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .miniBtn { background: rgba(15,61,92,.08); border: none; border-radius: 14px; padding: 5px 10px; font-size: 13px; cursor: pointer; color: #0f3d5c; min-height: 30px; }
+  .danger .miniBtn { background: rgba(127,29,29,.12); color: #7f1d1d; }
+  .seeGuide { display: none; }
+  .muteBtn { background: rgba(255,255,255,.15); color: white; border: 1px solid rgba(255,255,255,.4); border-radius: 20px;
+             padding: 8px 12px; font-size: 16px; cursor: pointer; min-width: 44px; min-height: 38px; }
+  #voiceMode { font-size: 13px; color: #475569; background: #f1f5f9; border-radius: 8px; padding: 10px; margin-top: 14px; line-height: 1.45; }
+  #installBtn { display: none; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  @media (max-width: 860px) {
+    .seeGuide { display: inline-block; }
+    .chat { height: clamp(280px, 50vh, 480px); }
+    .controls { position: sticky; bottom: 0; background: white; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 18px; }
+    header p { font-size: 10px; letter-spacing: .5px; }
+    #micBtn { width: 60px; height: 60px; font-size: 28px; }
+    #sendBtn { padding: 12px; }
+    .aiBtn { padding: 7px 10px; font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -109,7 +149,9 @@
     <h1>CareWell Smart Hospital</h1>
     <p>AI VOICE HELP DESK • TELL ME HOW YOU FEEL</p>
   </div>
-  <button class="aiBtn" id="aiBtn"><span class="dot"></span><span id="aiLabel">Basic mode</span> ⚙️</button>
+  <button class="muteBtn" id="muteBtn" aria-label="Turn the voice off">🔊</button>
+  <button class="muteBtn" id="installBtn" aria-label="Install as an app">⬇️ App</button>
+  <button class="aiBtn" id="aiBtn" style="margin-left:0"><span class="dot"></span><span id="aiLabel">Basic mode</span> ⚙️</button>
 </header>
 
 <!-- AI settings box: the Gemini key is typed here and kept ONLY in this browser -->
@@ -140,6 +182,8 @@
       </select>
     </label>
 
+    <div id="voiceMode"></div>
+
     <div class="warn">🔒 The key is saved only in this browser on this device. Never type it into the code, a chat or GitHub –
       anyone who sees it can use your Google account's quota.</div>
 
@@ -157,7 +201,7 @@
 <div class="layout">
   <!-- Left: conversation -->
   <div class="panel">
-    <div class="chat" id="chat"></div>
+    <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
 
     <div class="yesno" id="yesno">
       <button class="yesBtn" id="yesBtn">Yes</button>
@@ -165,17 +209,17 @@
     </div>
 
     <div class="controls">
-      <button id="micBtn" title="Press and speak">🎤</button>
-      <input id="typeBox" placeholder="Speak, or type here…" autocomplete="off">
+      <button id="micBtn" title="Press and speak" aria-label="Speak">🎤</button>
+      <input id="typeBox" placeholder="Speak, or type here…" autocomplete="off" enterkeyhint="send" aria-label="Type your question">
       <button id="sendBtn">Ask</button>
     </div>
-    <div id="statusText">Press the microphone and tell me how you feel.</div>
+    <div id="statusText" aria-live="polite">Press the microphone and tell me how you feel.</div>
 
     <div class="chips" id="chips"></div>
   </div>
 
   <!-- Right: guidance card -->
-  <div class="panel">
+  <div class="panel" id="guidePanel">
     <div class="card-title">YOUR GUIDANCE</div>
     <div id="guide">
       <p class="empty">Tell me your symptoms, for example <b>"I have fever and headache"</b> or <b>"My child has stomach pain"</b>.
@@ -926,6 +970,24 @@ function infoReply(text) {
 // =====================================================================
 //  PART C - SCREEN, VOICE AND SPEECH
 // =====================================================================
+// STAFF MODE: patients never see AI settings or technical notes.
+// Staff open the page as  voice.html?staff  (or tap the ✚ logo 5 times quickly) to see the ⚙️ AI settings.
+let staffMode = /[?&]staff\b/.test(location.search) || location.hash === "#staff";
+if (staffMode) document.body.classList.add("staff");
+let logoTaps = [];
+document.querySelector("header .logo").addEventListener("click", () => {
+  const now = Date.now();
+  logoTaps = logoTaps.filter(t => now - t < 2000).concat(now);
+  if (logoTaps.length >= 5) {
+    logoTaps = [];
+    staffMode = true;
+    document.body.classList.add("staff");
+    document.getElementById("aiBtn").click();
+  }
+});
+// Patients get a simple message; staff also see the technical reason
+function forPatients(patientText, staffText) { return staffMode && staffText ? staffText : patientText; }
+
 const chat = document.getElementById("chat");
 const guide = document.getElementById("guide");
 const statusText = document.getElementById("statusText");
@@ -935,9 +997,17 @@ let lastInputWasVoice = false;
 function addMessage(text, who, kind) {
   const div = document.createElement("div");
   div.className = "msg " + who + (kind ? " " + kind : "");
-  div.textContent = text;
+  div.appendChild(document.createTextNode(text));
+  if (who === "bot") {                               // 🔊 replay button on every answer
+    const tools = el("div", "msgTools");
+    const again = el("button", "miniBtn", "🔊 Hear again");
+    again.onclick = () => speak(text);
+    tools.appendChild(again);
+    div.appendChild(tools);
+  }
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+  return div;
 }
 
 function el(tag, cls, text) {
@@ -986,7 +1056,8 @@ function showCard(c) {
 // Alarm sound for emergencies (made by the browser, no sound file needed)
 function alarm() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = getAudioContext();
+    if (ctx.state === "suspended") ctx.resume();
     for (let i = 0; i < 3; i++) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
@@ -996,32 +1067,117 @@ function alarm() {
   } catch (e) {}
 }
 
-// Speak the answer
-function speak(text, then) {
-  if (!("speechSynthesis" in window)) { if (then) then(); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const voices = speechSynthesis.getVoices();
-  const lang = ai.lang;                                   // en-IN, hi-IN or te-IN
-  u.voice = voices.find(v => v.lang === lang) || voices.find(v => v.lang.startsWith(lang.slice(0, 2))) || null;
-  u.lang = lang;
-  u.rate = 0.95;
-  u.onend = () => { if (then) then(); };
-  speechSynthesis.speak(u);
+// ---------- SPEAKING: works on Chrome, Edge, Safari (iPhone/iPad/Mac), Firefox and Android ----------
+let muted = false;
+try { muted = localStorage.getItem("voiceMuted") === "1"; } catch (e) {}
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let voiceWarned = {};
+
+function pickVoice(lang) {
+  const voices = canSpeak ? speechSynthesis.getVoices() : [];
+  return voices.find(v => v.lang === lang) ||
+         voices.find(v => v.lang.replace("_", "-").startsWith(lang.slice(0, 2))) || null;
 }
+
+// Long answers are split into sentences: Chrome stops speaking after about 15 seconds of one long sentence.
+function splitForSpeech(text) {
+  const parts = text.replace(/\s+/g, " ").match(/[^.!?।]+[.!?।]*\s*/g) || [text];
+  const out = [];
+  for (let p of parts) {
+    p = p.trim();
+    while (p.length > 180) {                       // very long sentence: cut at a comma or space
+      let cut = p.lastIndexOf(", ", 180); if (cut < 60) cut = p.lastIndexOf(" ", 180); if (cut < 60) cut = 180;
+      out.push(p.slice(0, cut + 1)); p = p.slice(cut + 1).trim();
+    }
+    if (p) out.push(p);
+  }
+  return out;
+}
+
+function speak(text, then) {
+  let finished = false;
+  const done = () => { if (!finished) { finished = true; if (then) then(); } };
+  if (muted || !canSpeak) { done(); return; }
+
+  speechSynthesis.cancel();
+  const lang = ai.lang;
+  const voice = pickVoice(lang);
+  if (!voice && lang !== "en-IN" && !voiceWarned[lang] && speechSynthesis.getVoices().length) {
+    voiceWarned[lang] = true;
+    statusText.textContent = "Answers are shown as text on this device.";
+  }
+  const pieces = splitForSpeech(text);
+  pieces.forEach((piece, i) => {
+    const u = new SpeechSynthesisUtterance(piece);
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : lang;
+    u.rate = 0.95;
+    if (i === pieces.length - 1) { u.onend = done; }
+    u.onerror = done;
+    speechSynthesis.speak(u);
+  });
+  // Some phones never fire "end": carry on anyway after the expected time
+  setTimeout(done, 2500 + text.length * 75);
+  // Chrome on some computers pauses by itself: keep it going
+  const keepAlive = setInterval(() => {
+    if (finished || !speechSynthesis.speaking) { clearInterval(keepAlive); return; }
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  }, 1000);
+}
+
+// iPhone/iPad only allow sound after the first tap: unlock speech and sound on the first touch
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try { if (canSpeak) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+  try { getAudioContext().resume(); } catch (e) {}
+}
+document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+document.addEventListener("keydown", unlockAudio, { once: true, capture: true });
+
+let sharedAudioContext = null;
+function getAudioContext() {
+  if (!sharedAudioContext) sharedAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+  return sharedAudioContext;
+}
+
+const muteBtn = document.getElementById("muteBtn");
+function showMute() {
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+  muteBtn.setAttribute("aria-label", muted ? "Turn the voice on" : "Turn the voice off");
+  if (!canSpeak) { muteBtn.textContent = "🔇"; muteBtn.title = "Answers are shown as text on this device."; }
+}
+muteBtn.onclick = () => {
+  muted = !muted;
+  if (muted && canSpeak) speechSynthesis.cancel();
+  try { localStorage.setItem("voiceMuted", muted ? "1" : "0"); } catch (e) {}
+  showMute();
+};
+showMute();
 
 // Show and speak a reply
 function handleReply(r) {
   const kind = r.card && r.card.urgency === 3 ? "danger" : (state.waitingFor === "followup" || r.question ? "question" : "");
-  addMessage(r.say, "bot", kind);
-  if (r.source) chat.lastChild.appendChild(el("div", "source", r.source));
-  if (r.card) showCard(r.card);
+  const msg = addMessage(r.say, "bot", kind);
+  if (r.source && staffMode) msg.appendChild(el("div", "source", r.source));
+  if (r.source) console.log("Answer source:", r.source);
+  if (r.card) {
+    showCard(r.card);
+    const see = el("button", "miniBtn seeGuide", "📋 See guidance card");   // phones: the card is below the chat
+    see.onclick = () => document.getElementById("guidePanel").scrollIntoView({ behavior: "smooth" });
+    msg.querySelector(".msgTools").appendChild(see);
+  }
   if (r.alarm) alarm();
   yesno.classList.toggle("show", state.waitingFor === "followup" || state.waitingFor === "book-offer" || !!r.yesNo);
   chatHistory.push({ role: "model", parts: [{ text: r.say }] });
 
-  const keepListening = r.listenAgain && lastInputWasVoice && recognizer;
-  speak(r.say, () => { if (keepListening) startListening(); });
+  const keepListening = r.listenAgain && lastInputWasVoice;
+  speak(r.say, () => {
+    if (!keepListening) return;
+    if (voiceMode() === "browser") startListening();          // the browser can listen again by itself
+    else if (voiceMode() === "record") statusText.textContent = "Tap 🎤 to answer.";
+  });
 }
 
 let busy = false;
@@ -1218,6 +1374,7 @@ document.getElementById("aiBtn").onclick = () => {
   document.getElementById("aiModel").value = ai.model;
   document.getElementById("aiLang").value = ai.lang;
   document.getElementById("aiTestResult").textContent = "";
+  describeVoiceMode();
   aiOverlay.classList.add("show");
 };
 document.getElementById("aiClose").onclick = () => aiOverlay.classList.remove("show");
@@ -1232,7 +1389,9 @@ function saveAiSettings() {
     localStorage.setItem("assistantLang", ai.lang);
   } catch (e) {}
   if (recognizer) recognizer.lang = ai.lang;
+  browserVoiceBroken = false;
   setAiStatus(true);
+  if (typeof describeVoiceMode === "function") describeVoiceMode();
 }
 document.getElementById("aiSave").onclick = () => {
   saveAiSettings();
@@ -1259,16 +1418,38 @@ document.getElementById("aiTest").onclick = async () => {
 };
 setAiStatus(true);
 
-// ---------- Listening ----------
+// ---------- LISTENING: two ways, so it works on every device ----------
+//  1. "browser": the browser's own speech recognition (Chrome, Samsung Internet, Safari)
+//  2. "record":  record the voice and let Gemini write it down (Firefox, Edge, Opera, iPhone Chrome... needs a Gemini key)
+//  If neither is possible, people can type, or use the 🎤 on their phone keyboard.
 const micBtn = document.getElementById("micBtn");
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 let recognizer = null;
 let listening = false;
+let browserVoiceBroken = false;              // set when the browser's recognition fails on this device
+
+function voiceMode() {
+  if (recognizer && !browserVoiceBroken) return "browser";
+  if (canRecord && ai.key) return "record";
+  return "none";
+}
+
+function describeVoiceMode() {
+  const m = voiceMode();
+  const text = m === "browser" ? "🎤 Voice input on this device: the browser's own speech recognition."
+             : m === "record"  ? "🎤 Voice input on this device: your voice is recorded and Gemini writes it down."
+             : (canRecord ? "🎤 This browser has no speech recognition. Add a Gemini key above to talk, or use the microphone on your keyboard."
+                          : "🎤 This browser cannot use the microphone. Type, or use the microphone on your phone keyboard.");
+  document.getElementById("voiceMode").textContent = text + (canSpeak ? " 🔊 Spoken answers: yes." : " 🔇 Spoken answers: not available, answers are shown as text.");
+  micBtn.style.opacity = m === "none" ? "0.5" : "1";
+}
 
 if (Recognition) {
   recognizer = new Recognition();
   recognizer.lang = ai.lang;
   recognizer.interimResults = false;
+  recognizer.continuous = false;
   recognizer.maxAlternatives = 1;
   recognizer.onstart = () => { listening = true; micBtn.classList.add("listening"); statusText.textContent = "Listening… please speak now"; };
   recognizer.onresult = (e) => {
@@ -1277,24 +1458,154 @@ if (Recognition) {
     ask(heard, true);
   };
   recognizer.onerror = (e) => {
-    if (e.error === "not-allowed") statusText.textContent = "Microphone blocked. Allow it from the icon in the address bar.";
+    if (e.error === "not-allowed") statusText.textContent = "Microphone blocked. Allow the microphone for this site in the browser settings.";
     else if (e.error === "no-speech") statusText.textContent = "I didn't hear anything. Press the microphone to try again.";
-    else if (e.error === "network") statusText.textContent = "Voice needs internet. You can type instead.";
-    else statusText.textContent = "Voice error: " + e.error;
+    else if (e.error === "aborted") { /* stopped by us */ }
+    else {
+      // network / service-not-allowed / language-not-supported: this device's recognition does not work
+      browserVoiceBroken = true;
+      describeVoiceMode();
+      statusText.textContent = voiceMode() === "record"
+        ? "Please tap 🎤 again and speak."
+        : forPatients("Voice input is not working on this device. Please type your question, or use the 🎤 on your keyboard.",
+                      "Browser voice input failed (" + e.error + "). Add a Gemini key in ⚙️ to use recording mode.");
+    }
   };
   recognizer.onend = () => { listening = false; micBtn.classList.remove("listening"); };
-} else {
-  statusText.textContent = "Voice input works in Google Chrome. You can type below.";
 }
 
 function startListening() {
   if (!recognizer || listening) return;
+  recognizer.lang = ai.lang;
   try { recognizer.start(); } catch (e) {}
 }
+
+// ----- Recording mode -----
+let recorder = null, recStream = null, recChunks = [], recTimer = null, silenceTimer = null;
+
+async function startRecording() {
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    statusText.textContent = "Microphone blocked. Allow the microphone for this site in the browser settings.";
+    return;
+  }
+  recChunks = [];
+  recorder = new MediaRecorder(recStream);
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+  recorder.onstop = finishRecording;
+  recorder.start();
+  listening = true;
+  micBtn.classList.add("listening");
+  statusText.textContent = "Recording… speak now, then tap 🎤 to finish.";
+
+  // Stop by itself after 1.5 seconds of silence, or after 20 seconds
+  try {
+    const ctx = getAudioContext(); if (ctx.state === "suspended") await ctx.resume();
+    const src = ctx.createMediaStreamSource(recStream);
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let heardSpeech = false, quietSince = Date.now(), startedAt = Date.now();
+    silenceTimer = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += v * v;
+      const loud = Math.sqrt(sum / buf.length) > 0.02;
+      if (loud) { heardSpeech = true; quietSince = Date.now(); }
+      if ((heardSpeech && Date.now() - quietSince > 1500) || (!heardSpeech && Date.now() - startedAt > 7000)) stopRecording();
+    }, 150);
+  } catch (e) {}
+  recTimer = setTimeout(stopRecording, 20000);
+}
+
+function stopRecording() {
+  clearInterval(silenceTimer); clearTimeout(recTimer);
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+  if (recStream) recStream.getTracks().forEach(t => t.stop());
+  listening = false;
+  micBtn.classList.remove("listening");
+}
+
+async function finishRecording() {
+  const blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
+  if (blob.size < 2000) { statusText.textContent = "I didn't hear anything. Tap 🎤 to try again."; return; }
+  statusText.textContent = "Understanding your voice…";
+  try {
+    const wavBase64 = await blobToWavBase64(blob);
+    const heard = await transcribeWithGemini(wavBase64);
+    if (!heard) { statusText.textContent = "Sorry, I could not understand. Tap 🎤 to try again, or type."; return; }
+    statusText.textContent = "You said: \u201C" + heard + "\u201D";
+    ask(heard, true);
+  } catch (e) {
+    statusText.textContent = forPatients("Sorry, I could not understand. Please try again or type your question.",
+                                         "Recording could not be transcribed (" + e.message + ").");
+  }
+}
+
+// Every browser records in its own format; convert to a small WAV file (16 kHz, mono) that Gemini always accepts
+async function blobToWavBase64(blob) {
+  const ctx = getAudioContext();
+  const audio = await new Promise((resolve, reject) => {
+    blob.arrayBuffer().then(ab => {
+      const p = ctx.decodeAudioData(ab, resolve, reject);    // old Safari uses callbacks
+      if (p && p.then) p.then(resolve, reject);
+    }, reject);
+  });
+  const rate = 16000;
+  const input = audio.getChannelData(0);
+  const ratio = audio.sampleRate / rate;
+  const length = Math.floor(input.length / ratio);
+  const pcm = new Int16Array(length);
+  for (let i = 0; i < length; i++) {
+    const v = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)]));
+    pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  const header = new DataView(new ArrayBuffer(44));
+  const writeText = (o, t) => { for (let i = 0; i < t.length; i++) header.setUint8(o + i, t.charCodeAt(i)); };
+  writeText(0, "RIFF"); header.setUint32(4, 36 + pcm.length * 2, true); writeText(8, "WAVE");
+  writeText(12, "fmt "); header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+  header.setUint32(24, rate, true); header.setUint32(28, rate * 2, true); header.setUint16(32, 2, true); header.setUint16(34, 16, true);
+  writeText(36, "data"); header.setUint32(40, pcm.length * 2, true);
+  const bytes = new Uint8Array(44 + pcm.length * 2);
+  bytes.set(new Uint8Array(header.buffer), 0);
+  bytes.set(new Uint8Array(pcm.buffer), 44);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+async function transcribeWithGemini(wavBase64) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(ai.model) + ":generateContent";
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": ai.key },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [
+        { text: "Write down exactly what the speaker says. They may speak English, Hindi or Telugu. Reply with only the words they said. If there is no clear speech, reply with ###." },
+        { inlineData: { mimeType: "audio/wav", data: wavBase64 } }
+      ] }],
+      generationConfig: { maxOutputTokens: 200 }
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data.error && data.error.message || "HTTP " + res.status).slice(0, 80));
+  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+  const text = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim().replace(/^["']|["']$/g, "");
+  return text.includes("###") ? "" : text;
+}
+
 micBtn.onclick = () => {
-  if (!recognizer) return;
-  speechSynthesis.cancel();
-  if (listening) recognizer.stop(); else startListening();
+  unlockAudio();
+  if (canSpeak) speechSynthesis.cancel();
+  const m = voiceMode();
+  if (m === "browser") { if (listening) recognizer.stop(); else startListening(); }
+  else if (m === "record") { if (listening) stopRecording(); else startRecording(); }
+  else {
+    statusText.textContent = forPatients("Please type your question, or use the 🎤 on your phone keyboard.",
+      canRecord ? "No speech recognition in this browser: add a Gemini key in ⚙️ to use recording mode."
+                : "This browser cannot use the microphone.");
+    document.getElementById("typeBox").focus();
+  }
 };
 
 // ---------- Typing, yes/no buttons and quick questions ----------
@@ -1315,9 +1626,28 @@ for (const q of sampleQuestions) {
   chips.appendChild(b);
 }
 
-if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+if (canSpeak) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+describeVoiceMode();
+statusText.textContent = voiceMode() === "browser" ? "Press the microphone and tell me how you feel."
+  : voiceMode() === "record" ? "Tap the microphone, speak, then tap again (or just stop talking)."
+  : forPatients("Type your question below, or use the 🎤 on your phone keyboard.",
+                "No voice input on this browser yet: add a Gemini key in ⚙️ for recording mode.");
 
-addMessage(ai.key ? "Hello! I am the CareWell Voice Assistant, powered by Gemini AI. Tell me how you are feeling, in your own words, and I will guide you to the right doctor." : "Hello! I am the CareWell Voice Assistant. Tell me how you are feeling, and I will guide you to the right doctor. You can also ask about diseases, first aid, appointments or directions.", "bot");
+// ---------- Install as an app (Android, Windows, Mac, iPhone "Add to Home Screen") ----------
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+let installPrompt = null;
+const installBtn = document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; installBtn.style.display = "inline-block"; });
+installBtn.onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null; installBtn.style.display = "none";
+};
+
+addMessage("Hello! I am the CareWell Voice Assistant. Tell me how you are feeling, in your own words, and I will guide you to the right doctor. You can also ask about diseases, first aid, appointments or directions.", "bot");
 </script>
 </body>
 </html>

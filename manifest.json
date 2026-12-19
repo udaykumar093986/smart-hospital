@@ -1,0 +1,15 @@
+{
+  "name": "CareWell Voice Help Desk",
+  "short_name": "CareWell Voice",
+  "description": "Tell the CareWell Smart Hospital assistant how you feel and get guided to the right doctor.",
+  "start_url": "voice.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef4f8",
+  "theme_color": "#0f3d5c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
